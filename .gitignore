@@ -1,0 +1,11 @@
+# Godot's imported files and editor state are recreated locally.
+.godot/
+documents/
+.import/
+export.cfg
+export_presets.cfg
+*.apk
+*.aab
+# LibreOffice temporary lock files.
+.~lock.*#
+

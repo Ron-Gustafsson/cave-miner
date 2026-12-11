@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="GameSettings" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/game_settings.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+tile_size = 64
+player_speed_tiles_per_second = 3.0
+enemy_speed_tiles_per_second = 2.0
+drill_duration_seconds = 0.4
+headlamp_range_tiles = 5.0
+ambient_light_range_tiles = 2.0
+damage_immunity_seconds = 1.2
+dynamite_fuse_seconds = 1.6
+dynamite_radius_tiles = 1.7
+dynamite_throw_speed = 460.0
+dynamite_throw_seconds = 0.4

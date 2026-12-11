@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CaveLevel" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/cave_level.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+layout = PackedStringArray("################", "#..............#", "#..DDD..DDD....#", "#..D......D....#", "#..DDD..DDD....#", "#..............#", "#..............#", "#..............#", "#....DDDD......#", "#....D.........#", "#..............#", "################")
+spawn_cell = Vector2i(7, 6)
+key_cell = Vector2i(13, 9)
+exit_cell = Vector2i(13, 2)

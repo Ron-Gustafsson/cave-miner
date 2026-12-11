@@ -1,0 +1,42 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/level_selection.gd" id="1_script"]
+
+[node name="LevelSelection" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.12, 0.085, 0.08, 1)
+
+[node name="Center" type="CenterContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Content" type="VBoxContainer" parent="Center"]
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="Title" type="Label" parent="Center/Content"]
+theme_override_colors/font_color = Color(1, 0.81, 0.28, 1)
+theme_override_font_sizes/font_size = 52
+text = "LEVEL SELECTION"
+horizontal_alignment = 1
+
+[node name="Levels" type="VBoxContainer" parent="Center/Content"]
+theme_override_constants/separation = 12
+
+[node name="Back" type="Button" parent="Center/Content"]
+text = "Back to Main Menu"

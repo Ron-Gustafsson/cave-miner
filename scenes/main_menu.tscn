@@ -1,0 +1,77 @@
+[gd_scene format=3 uid="uid://chub3uaeg3rrc"]
+
+[ext_resource type="Script" uid="uid://bnprt1ncvnc8i" path="res://scripts/main_menu.gd" id="1_script"]
+
+[node name="MainMenu" type="Control" unique_id=1445842329]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+process_mode = 3
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="." unique_id=598098701]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.12, 0.085, 0.08, 1)
+
+[node name="Center" type="CenterContainer" parent="." unique_id=1347022760]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Content" type="VBoxContainer" parent="Center" unique_id=1590450165]
+layout_mode = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="Title" type="Label" parent="Center/Content" unique_id=590791744]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.81, 0.28, 1)
+theme_override_font_sizes/font_size = 64
+text = "CAVE MINER"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Center/Content" unique_id=1977753338]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.83, 0.73, 1)
+theme_override_font_sizes/font_size = 24
+text = "Miner Joe's underground adventure"
+horizontal_alignment = 1
+
+[node name="Status" type="Label" parent="Center/Content" unique_id=444417759]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.69, 0.65, 1)
+theme_override_font_sizes/font_size = 20
+text = "Movement prototype"
+horizontal_alignment = 1
+
+[node name="Play" type="Button" parent="Center/Content" unique_id=1200511287]
+layout_mode = 2
+text = "Play"
+
+[node name="Levels" type="Button" parent="Center/Content"]
+layout_mode = 2
+text = "Level Selection"
+
+[node name="Continue" type="Button" parent="Center/Content"]
+layout_mode = 2
+text = "Continue"
+
+[node name="Restart" type="Button" parent="Center/Content"]
+layout_mode = 2
+text = "Restart Level"
+
+[node name="Quit" type="Button" parent="Center/Content" unique_id=2093519306]
+layout_mode = 2
+text = "Exit"
