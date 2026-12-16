@@ -4,10 +4,17 @@ extends Area2D
 static var cached_glow_texture: ImageTexture
 
 @onready var glow: PointLight2D = $Glow
+@onready var player: Node2D = get_parent().get_parent().get_node("MinerJoe")
+var animation: RefCounted = preload("res://scripts/pickup_animation.gd").new()
 
 
 func _ready() -> void:
 	glow.texture = get_glow_texture()
+
+
+func _physics_process(delta: float) -> void:
+	animation.update(self, player, delta)
+	glow.energy = modulate.a * (1.1 + (0.12 + sin(animation.time * 4.0) * 0.12) * animation.proximity)
 
 
 static func get_glow_texture() -> ImageTexture:
@@ -26,14 +33,16 @@ static func get_glow_texture() -> ImageTexture:
 
 
 func _draw() -> void:
-	draw_stick(self)
+	var lift: float = sin(animation.time * 3.0) * animation.proximity * 3.0
+	draw_stick(self, 0.82 * (1.0 + animation.proximity * 0.04), Vector2(0, -lift), sin(animation.time * 2.5) * animation.proximity * 0.07)
+	animation.draw_sparkle(self, Color("#ffe7a0"))
 
 
-static func draw_stick(canvas: CanvasItem, size: float = 0.82) -> void:
+static func draw_stick(canvas: CanvasItem, size: float = 0.82, offset: Vector2 = Vector2.ZERO, tilt: float = 0.0) -> void:
 	# A small diagonal TNT stick with a dark opening and curved striped fuse.
-	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2(size, size))
+	canvas.draw_set_transform(offset, tilt, Vector2(size, size))
 	canvas.draw_circle(Vector2.ZERO, 26.0, Color(1.0, 0.75, 0.28, 0.09))
-	canvas.draw_set_transform(Vector2.ZERO, -PI / 4.0, Vector2(size, size))
+	canvas.draw_set_transform(offset, -PI / 4.0 + tilt, Vector2(size, size))
 	var outline: Color = Color("#211b1b")
 	canvas.draw_rect(Rect2(-26, -11, 51, 22), outline)
 	canvas.draw_circle(Vector2(-26, 0), 11.0, outline)

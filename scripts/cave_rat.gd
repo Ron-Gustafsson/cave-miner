@@ -29,6 +29,12 @@ var plan_delay: float = 0.0
 var blocked_seconds: float = 0.0
 var stalled_seconds: float = 0.0
 var last_seen_cell: Vector2i
+var visual_previous_position: Vector2 = Vector2.ZERO
+var visual_phase: float = 0.0
+var visual_time: float = 0.0
+var visual_motion: float = 0.0
+var visual_look: float = 1.0
+var visual_pitch: float = 0.0
 
 
 func configure(level_terrain: CaveTerrain, target_player: CharacterBody2D, spawn_cell: Vector2i, chase_tactic: Tactic = Tactic.DIRECT, index: int = 0) -> void:
@@ -43,8 +49,30 @@ func configure(level_terrain: CaveTerrain, target_player: CharacterBody2D, spawn
 	if terrain.open_path(spawn_cell, patrol_cell).size() != 3:
 		patrol_cell = spawn_cell + Vector2i.RIGHT
 	position = terrain.map_to_local(spawn_cell)
+	visual_previous_position = global_position
+	visual_phase = float(index) * 2.4
 	terrain.tile_removed.connect(_on_tile_removed)
 	state = State.PATROL
+
+
+func _process(delta: float) -> void:
+	if state == State.DEAD:
+		return
+	# Actual displacement keeps feet still when a rat waits for a blocked route.
+	var displacement: Vector2 = global_position - visual_previous_position
+	visual_previous_position = global_position
+	visual_time += delta
+	var distance: float = displacement.length()
+	var moving: bool = distance > 0.01 and distance < 20.0
+	visual_motion = move_toward(visual_motion, 1.0 if moving else 0.0, delta * 12.0)
+	if moving:
+		visual_phase = fposmod(visual_phase + distance * 0.22, TAU)
+		if absf(displacement.x) > 0.01:
+			visual_look = signf(displacement.x)
+		visual_pitch = lerpf(visual_pitch, displacement.normalized().y * visual_look * 0.32, minf(delta * 14.0, 1.0))
+	else:
+		visual_pitch = lerpf(visual_pitch, 0.0, minf(delta * 8.0, 1.0))
+	queue_redraw()
 
 
 func _physics_process(delta: float) -> void:
@@ -249,12 +277,83 @@ func die() -> void:
 
 
 func _draw() -> void:
-	# Temporary rat silhouette; final art and animation come later.
-	var fur: Color = Color("#9b6b59") if tactic == Tactic.DIRECT else Color("#9294aa")
-	var ears: Color = Color("#ad7b68") if tactic == Tactic.DIRECT else Color("#a7a9bf")
-	draw_circle(Vector2(0, 5), 18, fur)
-	draw_circle(Vector2(-11, -9), 8, ears)
-	draw_circle(Vector2(11, -9), 8, ears)
-	draw_circle(Vector2(-6, 1), 2, Color("#f5e5bb"))
-	draw_circle(Vector2(6, 1), 2, Color("#f5e5bb"))
-	draw_line(Vector2(13, 14), Vector2(28, 17), Color("#bc8b78"), 4.0)
+	var outline: Color = Color("#201e2b")
+	var fur: Color = Color("#855541") if tactic == Tactic.DIRECT else Color("#65627f")
+	var highlight: Color = Color("#bb8960") if tactic == Tactic.DIRECT else Color("#aaa0bc")
+	var aggressive: bool = state == State.CHASE
+	var bob: float = sin(visual_phase * 2.0) * visual_motion * 1.2
+	var breath: float = sin(visual_time * 3.2 + float(agent_index)) * 0.5
+	draw_set_transform(Vector2(0, bob), visual_pitch, Vector2(visual_look, 1.0))
+	_draw_tail(outline)
+	_draw_leg(Vector2(-10, 7), visual_phase + PI, true)
+	_draw_leg(Vector2(10, 6), visual_phase, true)
+	# Angular back and raised hackles give the small silhouette a feral outline.
+	var body: PackedVector2Array = PackedVector2Array([
+		Vector2(-17, 7), Vector2(-19, -1), Vector2(-15, -12),
+		Vector2(-13, -19 - breath), Vector2(-9, -15), Vector2(-5, -21 - breath),
+		Vector2(0, -16), Vector2(5, -20 - breath), Vector2(9, -13),
+		Vector2(16, -8), Vector2(17, 7), Vector2(8, 14), Vector2(-8, 14)])
+	_draw_shape(body, fur, outline)
+	_draw_shape(PackedVector2Array([Vector2(-15, -5), Vector2(-10, -13), Vector2(-7, -11), Vector2(-3, -16), Vector2(1, -11), Vector2(5, -14), Vector2(9, -7), Vector2(1, -5), Vector2(-7, 3)]), highlight, Color.TRANSPARENT)
+	draw_arc(Vector2(-6, 5), 10.0, 0.2, 2.6, 12, outline.lightened(0.13), 3.0, true)
+	_draw_leg(Vector2(-9, 8), visual_phase, false)
+	_draw_leg(Vector2(10, 8), visual_phase + PI, false)
+	_draw_head(fur, highlight, outline, aggressive)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _draw_tail(outline: Color) -> void:
+	var points: PackedVector2Array = PackedVector2Array()
+	for index in range(10):
+		var along: float = float(index) / 9.0
+		var sway: float = sin(visual_time * 4.0 - along * 4.0 + visual_phase * 0.4) * along * (2.0 + visual_motion * 2.0)
+		points.append(Vector2(-14.0 - along * 19.0, 8.0 + sin(along * PI) * 7.0 + sway))
+	for index in range(points.size() - 1):
+		var width: float = lerpf(4.0, 1.0, float(index) / 8.0)
+		draw_line(points[index], points[index + 1], outline, width + 2.0, true)
+		draw_line(points[index], points[index + 1], Color("#b47a7b"), width, true)
+
+
+func _draw_leg(origin: Vector2, phase: float, far_side: bool) -> void:
+	var step: float = sin(phase) * visual_motion
+	var knee: Vector2 = origin + Vector2(-3.0 - step * 2.0, 3.0)
+	var foot: Vector2 = origin + Vector2(step * 4.0, 8.0 - maxf(step, 0.0) * 4.0)
+	var skin: Color = Color("#76565e") if far_side else Color("#b7837d")
+	draw_polyline(PackedVector2Array([origin, knee, foot]), Color("#201e2b"), 6.0, true)
+	draw_polyline(PackedVector2Array([origin, knee, foot]), skin, 3.0, true)
+	for claw in range(3):
+		var start: Vector2 = foot + Vector2(float(claw) * 2.0 - 1.0, 0)
+		draw_line(start, start + Vector2(2, 2), Color("#e9d8b7") if not far_side else skin, 1.2, true)
+
+
+func _draw_head(fur: Color, highlight: Color, outline: Color, aggressive: bool) -> void:
+	var twitch: float = sin(visual_time * 5.0 + float(agent_index)) * 0.6
+	# Notched ears, heavy brow, narrow muzzle, and oversized incisors.
+	_draw_shape(PackedVector2Array([Vector2(0, -10), Vector2(-2, -22 + twitch), Vector2(3, -25 + twitch), Vector2(6, -21), Vector2(8, -23), Vector2(10, -15)]), fur, outline)
+	_draw_shape(PackedVector2Array([Vector2(2, -13), Vector2(1, -21 + twitch), Vector2(5, -19), Vector2(7, -15)]), Color("#bf7b7f"), Color.TRANSPARENT)
+	_draw_shape(PackedVector2Array([Vector2(5, -10), Vector2(14, -14), Vector2(18, -8), Vector2(24, -2), Vector2(23, 5), Vector2(14, 11), Vector2(5, 6), Vector2(2, -2)]), fur, outline)
+	_draw_shape(PackedVector2Array([Vector2(14, -4), Vector2(22, -1), Vector2(22, 4), Vector2(13, 6), Vector2(10, 2)]), highlight, Color.TRANSPARENT)
+	var jaw: float = 3.0 if aggressive else 0.0
+	_draw_shape(PackedVector2Array([Vector2(12, 4), Vector2(23, 2), Vector2(21, 8 + jaw), Vector2(13, 9 + jaw), Vector2(9, 6)]), Color("#301c2c"), outline)
+	_draw_shape(PackedVector2Array([Vector2(17, 4), Vector2(20, 3), Vector2(18, 11 + jaw)]), Color("#fff0c8"), Color.TRANSPARENT)
+	_draw_shape(PackedVector2Array([Vector2(21, 3), Vector2(23, 2), Vector2(22, 9 + jaw)]), Color("#e9d8b7"), Color.TRANSPARENT)
+	draw_circle(Vector2(23, -1), 2.8, outline)
+	draw_line(Vector2(22, -2), Vector2(24, -2), Color("#c4888d"), 1.0, true)
+	# Eyes use the cave lighting, so walls still conceal the entire rat.
+	var eye: Vector2 = Vector2(13, -6)
+	draw_circle(eye, 4.0, Color(0.95, 0.16, 0.08, 0.22 if aggressive else 0.1))
+	draw_circle(eye, 2.6, outline)
+	draw_circle(eye, 1.8, Color("#ff673c") if aggressive else Color("#f2c161"))
+	draw_line(eye + Vector2(0, -1.2), eye + Vector2(0, 1.2), outline, 0.9, true)
+	draw_circle(eye + Vector2(0.7, -0.7), 0.6, Color("#fff5cf"))
+	draw_line(Vector2(9, -10), Vector2(16, -7), outline, 2.5, true)
+	for index in range(2):
+		draw_line(Vector2(19, 2), Vector2(26, -4.0 + float(index) * 8.0), Color("#c3aea3"), 0.8, true)
+
+
+func _draw_shape(points: PackedVector2Array, fill: Color, border: Color) -> void:
+	draw_colored_polygon(points, fill)
+	if border.a > 0.0:
+		var closed: PackedVector2Array = points.duplicate()
+		closed.append(points[0])
+		draw_polyline(closed, border, 2.0, true)

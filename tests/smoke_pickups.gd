@@ -21,6 +21,24 @@ func _run() -> void:
 	if not level.is_valid() or level.dynamite_cells.size() != 3 or pickups.get_child_count() != 3 or gameplay.dynamite_count != 5:
 		_fail("Level two must contain three distinct pickups and start with five charges.")
 		return
+	var animated_items: Array[Area2D] = [gameplay.get_node("Key"), gameplay.get_node("Hearts").get_child(0), pickups.get_child(0)]
+	for item in animated_items:
+		var original_position: Vector2 = item.position
+		item.global_position = terrain.to_global(terrain.map_to_local(Vector2i(2, 6)))
+		joe.global_position = terrain.to_global(terrain.map_to_local(Vector2i(3, 6)))
+		for frame in range(14):
+			await physics_frame
+		if item.animation.proximity < 0.4 or item.scale != Vector2.ONE or item.position != terrain.map_to_local(Vector2i(2, 6)):
+			_fail("Nearby collectibles must animate without moving or scaling their collection area.")
+			return
+		item.global_position = terrain.to_global(terrain.map_to_local(Vector2i(4, 4)))
+		joe.global_position = terrain.to_global(terrain.map_to_local(Vector2i(4, 6)))
+		for frame in range(14):
+			await physics_frame
+		if item.animation.proximity > 0.01:
+			_fail("Dirt between Joe and an item must suppress the approach animation.")
+			return
+		item.position = original_position
 	for index in range(3):
 		var target_cell: Vector2i = level.dynamite_cells[index]
 		var collectible: CaveDynamitePickup = pickups.get_child(0)

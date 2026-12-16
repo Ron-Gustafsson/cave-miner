@@ -23,7 +23,7 @@ var progress_save_failed: bool = false
 
 func _ready() -> void:
 	$PickupSound.stream = _make_pickup_sound()
-	$DamageSound.stream = _make_damage_sound()
+	$ExitSound.stream = _make_exit_sound()
 	$HUD/Root/Back.pressed.connect(_on_back_pressed)
 	$Key.body_entered.connect(_on_key_body_entered)
 	$Exit.body_entered.connect(_on_exit_body_entered)
@@ -47,10 +47,11 @@ func _physics_process(delta: float) -> void:
 	if lives <= 0 or transitioning:
 		return
 	invulnerable_seconds = maxf(0.0, invulnerable_seconds - delta)
+	_update_visibility()
 	for child in $Rats.get_children():
 		var rat: CaveRat = child
 		if rat.state != CaveRat.State.DEAD and rat.global_position.distance_to($MinerJoe.global_position) <= 39.0 and rat.get_node("ContactArea").overlaps_body($MinerJoe):
-			take_damage()
+			take_damage(rat.global_position)
 			if lives <= 0:
 				return
 	for child in $Hearts.get_children():
@@ -67,6 +68,29 @@ func _physics_process(delta: float) -> void:
 			_update_dynamite()
 			_play_pickup_sound()
 			pickup.queue_free()
+
+
+func _update_visibility() -> void:
+	if not has_key:
+		_reveal($Key)
+	_reveal($Exit)
+	for group: Node2D in [$Rats, $Hearts, $DynamitePickups]:
+		for item: Node2D in group.get_children():
+			_reveal(item)
+
+
+func _reveal(item: Node2D) -> void:
+	var origin: Vector2 = $MinerJoe.global_position
+	var alpha: float = $MinerJoe.lamp_visibility(item.global_position - origin)
+	for charge: CaveDynamite in $Dynamites.get_children():
+		if charge.exploded and charge.global_position.distance_to(item.global_position) < charge.settings.tile_size * charge.settings.dynamite_radius_tiles:
+			alpha = maxf(alpha, minf(1.0, charge.explosion_light.energy))
+	if alpha > 0.0 and origin != item.global_position:
+		var ray: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(origin, item.global_position, 1)
+		if not get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
+			alpha = 0.0
+	item.visible = alpha > 0.0
+	item.modulate.a = alpha
 
 
 func _play_pickup_sound() -> void:
@@ -93,38 +117,47 @@ func _make_pickup_sound() -> AudioStreamWAV:
 	return stream
 
 
-func _make_damage_sound() -> AudioStreamWAV:
-	var stream: AudioStreamWAV = AudioStreamWAV.new()
-	stream.mix_rate = 22050
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	var sample_count: int = 7718
-	var samples: PackedByteArray = PackedByteArray()
-	samples.resize(sample_count * 2)
-	var random: RandomNumberGenerator = RandomNumberGenerator.new()
-	random.seed = 92571
-	var phase: float = 0.0
-	for sample_index in range(sample_count):
-		var progress: float = float(sample_index) / float(sample_count)
-		phase += TAU * (155.0 - 90.0 * progress) / 22050.0
-		var fade: float = pow(1.0 - progress, 1.8)
-		var noise: float = random.randf_range(-1.0, 1.0) * 0.25 * pow(1.0 - progress, 3.0)
-		var sample: int = roundi((sin(phase) * 0.68 + noise) * fade * 13000.0)
-		samples.encode_s16(sample_index * 2, sample)
-	stream.data = samples
-	return stream
-
-
-func take_damage() -> void:
+func take_damage(source: Vector2 = Vector2.INF) -> void:
 	if lives <= 0 or invulnerable_seconds > 0.0 or transitioning:
 		return
 	lives -= 1
 	invulnerable_seconds = $MinerJoe.settings.damage_immunity_seconds
-	$DamageSound.play()
-	$MinerJoe.show_damage(invulnerable_seconds)
+	if lives == 0:
+		$DamageSound.stop()
+		$GameOverSound.play()
+	else:
+		$DamageSound.play()
+	$MinerJoe.show_damage(invulnerable_seconds, source)
+	$HUD/DamageFeedback.trigger($MinerJoe.get_global_transform_with_canvas().origin, lives == 0)
 	_update_lives()
 	if lives == 0:
 		$MinerJoe.is_dead = true
 		_show_game_over()
+
+
+func _make_exit_sound() -> AudioStreamWAV:
+	# Latch, hinge creak, then a short resolving chime; it survives level loading.
+	var stream: AudioStreamWAV = AudioStreamWAV.new()
+	stream.mix_rate = 22050
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	var samples: PackedByteArray = PackedByteArray()
+	samples.resize(19845 * 2)
+	var random: RandomNumberGenerator = RandomNumberGenerator.new()
+	random.seed = 31824
+	for index in range(19845):
+		var seconds: float = float(index) / 22050.0
+		var latch: float = random.randf_range(-1.0, 1.0) * exp(-seconds * 65.0) * 0.45
+		var hinge: float = sin(TAU * (140.0 * seconds + 45.0 * seconds * seconds) + sin(seconds * 49.0) * 0.6) * maxf(0.0, 1.0 - seconds / 0.45) * minf(seconds * 50.0, 1.0) * 0.17
+		var chime: float = 0.0
+		for note in range(3):
+			var elapsed: float = seconds - 0.24 - float(note) * 0.1
+			if elapsed > 0.0:
+				var frequency: float = [523.25, 659.25, 1046.5][note]
+				chime += sin(TAU * frequency * elapsed) * exp(-elapsed * 8.0) * minf(elapsed * 100.0, 1.0) * 0.16
+		var fade: float = minf(1.0, (0.9 - seconds) * 30.0)
+		samples.encode_s16(index * 2, roundi((latch + hinge + chime) * fade * 24000.0))
+	stream.data = samples
+	return stream
 
 
 func throw_dynamite() -> void:
@@ -161,7 +194,7 @@ func detonate_dynamite(center: Vector2) -> void:
 			if center.distance_to(cell_center) <= radius and not _rock_blocks_blast(center, cell_center):
 				dirt_to_remove.append(cell)
 	if $MinerJoe.global_position.distance_to(center) <= radius and not _rock_blocks_blast(center, $MinerJoe.global_position):
-		take_damage()
+		take_damage(center)
 	for child in $Rats.get_children():
 		var rat: CaveRat = child
 		if rat.state != CaveRat.State.DEAD and rat.global_position.distance_to(center) <= radius and not _rock_blocks_blast(center, rat.global_position):
@@ -195,6 +228,8 @@ func _load_level(index: int) -> void:
 	dynamite_count = STARTING_DYNAMITE
 	$PickupSound.stop()
 	$DamageSound.stop()
+	$GameOverSound.stop()
+	$HUD/DamageFeedback.clear()
 	$Terrain.load_layout(level.layout)
 	for previous_rat in $Rats.get_children():
 		previous_rat.free()
@@ -234,6 +269,7 @@ func _load_level(index: int) -> void:
 	_update_status()
 	_update_lives()
 	_update_dynamite()
+	_update_visibility()
 	if progress_save_failed:
 		$HUD/Root/Hint.text = "Progress could not be saved."
 
@@ -256,6 +292,7 @@ func _on_exit_body_entered(body: Node2D) -> void:
 		$HUD/Root/Hint.text = "The exit is locked. Find the key."
 		return
 	transitioning = true
+	$ExitSound.play()
 	if progress.complete_level(level_index):
 		progress_save_failed = not progress.save_progress()
 		if progress_save_failed:
@@ -309,6 +346,7 @@ func _on_restart_requested() -> void:
 
 
 func _restart_current_level() -> void:
+	$ExitSound.stop()
 	pause_menu.queue_free()
 	pause_menu = null
 	get_tree().paused = false

@@ -87,11 +87,42 @@ func _run() -> void:
 	if not placed.exploded or not placed.get_node("ExplosionLight").enabled or terrain.is_dirt(Vector2i(11, 5)) or terrain.navigation_grid.is_point_solid(Vector2i(11, 5)) or gameplay.lives != 2 or not gameplay.get_node("DamageSound").playing:
 		_fail("Explosion must show light, remove Dirt, update navigation and damage Joe once.")
 		return
-	for frame in range(30):
+	if placed.get_node("ExplosionSound").stream.get_length() < 1.0 or placed.blast_limits.size() != placed.BLAST_SEGMENTS or not placed.explosion_light.shadow_enabled:
+		_fail("The new blast must have its full sound tail and wall-aware visuals and light.")
+		return
+	gameplay.get_node("HUD/Root/Back").pressed.emit()
+	var paused_blast: float = placed.blast_seconds
+	for frame in range(10):
+		await physics_frame
+	if not is_equal_approx(placed.blast_seconds, paused_blast):
+		_fail("The blast animation must freeze in the ordinary pause menu.")
+		return
+	gameplay.pause_menu.get_node("Center/Content/Continue").pressed.emit()
+	for frame in range(80):
 		await physics_frame
 	if dynamites.get_child_count() != 0 or gameplay.lives != 2:
 		_fail("An explosion must finish and must not deal repeated damage.")
 		return
+	gameplay._load_level(0)
+	gameplay.lives = 1
+	gameplay.place_dynamite()
+	var fatal_charge: CaveDynamite = dynamites.get_child(0)
+	fatal_charge.fuse_seconds = 0.01
+	for frame in range(3):
+		await physics_frame
+	if not paused or not fatal_charge.exploded or fatal_charge.explosion_sound.process_mode != Node.PROCESS_MODE_ALWAYS or not fatal_charge.explosion_sound.playing:
+		_fail("A fatal blast must keep its explosion sound running during Game Over.")
+		return
+	for frame in range(80):
+		await physics_frame
+	if dynamites.get_child_count() != 0:
+		_fail("The fatal blast must clean up even while Game Over is paused.")
+		return
+	paused = false
+	gameplay.get_node("DamageSound").stop()
+	gameplay.get_node("DamageSound").stream = null
+	for frame in range(25):
+		await physics_frame
 	print("PASS: five charges, throw collision, place timer, blast cover, rat damage, Dirt, light, self-damage")
 	quit()
 

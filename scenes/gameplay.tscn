@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/gameplay.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://scenes/miner_joe.tscn" id="2_joe"]
@@ -7,6 +7,11 @@
 [ext_resource type="Script" path="res://scripts/level_item.gd" id="5_item"]
 [ext_resource type="Script" path="res://scripts/rat_squad.gd" id="6_squad"]
 
+[ext_resource type="Script" path="res://scripts/damage_feedback.gd" id="7_feedback"]
+
+[ext_resource type="AudioStream" path="res://assets/audio/joe_hit.wav" id="8_hit"]
+[ext_resource type="AudioStream" path="res://assets/audio/game_over.wav" id="9_game_over"]
+
 [sub_resource type="CircleShape2D" id="CircleShape2D_item"]
 radius = 21.0
 
@@ -14,12 +19,7 @@ radius = 21.0
 script = ExtResource("1_script")
 
 [node name="Darkness" type="CanvasModulate" parent="."]
-color = Color(0.1, 0.1, 0.12, 1)
-
-[node name="Background" type="ColorRect" parent="."]
-offset_right = 1024.0
-offset_bottom = 768.0
-color = Color(0.19, 0.14, 0.11, 1)
+color = Color(0.15, 0.16, 0.21, 1)
 
 [node name="Terrain" parent="." instance=ExtResource("3_terrain")]
 
@@ -58,6 +58,16 @@ max_polyphony = 3
 
 [node name="DamageSound" type="AudioStreamPlayer" parent="."]
 process_mode = 3
+stream = ExtResource("8_hit")
+volume_db = -5.0
+
+[node name="GameOverSound" type="AudioStreamPlayer" parent="."]
+process_mode = 3
+stream = ExtResource("9_game_over")
+volume_db = -6.0
+
+[node name="ExitSound" type="AudioStreamPlayer" parent="."]
+process_mode = 3
 volume_db = -7.0
 
 [node name="HUD" type="CanvasLayer" parent="."]
@@ -69,6 +79,17 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="DamageFeedback" type="Control" parent="HUD"]
+process_mode = 3
+z_index = 20
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("7_feedback")
 
 [node name="Back" type="Button" parent="HUD/Root"]
 offset_left = 20.0

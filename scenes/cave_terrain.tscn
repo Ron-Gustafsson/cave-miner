@@ -1,8 +1,20 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/cave_terrain.gd" id="1_script"]
 [ext_resource type="Resource" path="res://resources/game_settings.tres" id="2_settings"]
 
+[ext_resource type="Script" path="res://scripts/cave_depth.gd" id="3_depth"]
+[ext_resource type="Script" path="res://scripts/cave_surfaces.gd" id="4_surfaces"]
+
 [node name="Terrain" type="TileMapLayer"]
 script = ExtResource("1_script")
 settings = ExtResource("2_settings")
+
+[node name="Depth" type="Node2D" parent="."]
+show_behind_parent = true
+script = ExtResource("3_depth")
+
+[node name="Surfaces" type="Node2D" parent="."]
+script = ExtResource("4_surfaces")
+
+[node name="Cracks" type="Node2D" parent="."]

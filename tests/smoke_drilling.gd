@@ -52,6 +52,9 @@ func _run() -> void:
 	if joe.drilling or joe.drilling_fraction != 0.0 or drill_sound.playing:
 		_fail("The drill feedback must stop when movement stops.")
 		return
+	if joe.drill_burst_seconds > 0.0:
+		_fail("Stopping a partial dig must not trigger the completion burst.")
+		return
 
 	Input.action_press("ui_right")
 	for frame in range(90):
@@ -61,6 +64,9 @@ func _run() -> void:
 	Input.action_release("ui_right")
 	if terrain.is_dirt(dirt_cell) or terrain.drill_progress.has(dirt_cell) or removed_count[0] != 1:
 		_fail("Completed drilling must remove Dirt exactly once.")
+		return
+	if joe.drill_burst_seconds <= 0.0 or joe.drill_burst_position.distance_to(terrain.to_global(terrain.map_to_local(dirt_cell))) > 0.1:
+		_fail("Completed drilling must start a burst at the removed tile.")
 		return
 	if terrain.get_cell_tile_data(dirt_cell) != null:
 		_fail("Removing Dirt must also remove its collision and light occluder.")
@@ -82,8 +88,13 @@ func _run() -> void:
 		return
 	for frame in range(3):
 		await physics_frame
+	for frame in range(30):
+		await physics_frame
+	if joe.drill_burst_seconds > 0.0:
+		_fail("The completion burst must finish on its own.")
+		return
 
-	print("PASS: Dirt and Rock, automatic drill, pause preserves progress, removal updates collision")
+	print("PASS: Dirt and Rock, automatic drill, impact burst, pause preserves progress, removal updates collision")
 	quit()
 
 
