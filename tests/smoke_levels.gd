@@ -21,10 +21,14 @@ func _run() -> void:
 	var terrain: CaveTerrain = gameplay.get_node("Terrain")
 	var key: Area2D = gameplay.get_node("Key")
 	var exit_door: Area2D = gameplay.get_node("Exit")
+	var exit_sound: AudioStreamPlayer = gameplay.get_node("ExitSound")
+	if exit_sound.stream == null or exit_sound.stream.get_length() < 0.8:
+		_fail("The exit must have a complete door opening sound.")
+		return
 	joe.position = exit_door.position
 	await physics_frame
 	await physics_frame
-	if gameplay.level_index != 0 or gameplay.has_key:
+	if gameplay.level_index != 0 or gameplay.has_key or exit_sound.playing:
 		_fail("A locked exit must not advance the level.")
 		return
 	joe.position = key.position
@@ -47,6 +51,9 @@ func _run() -> void:
 	if not terrain.is_rock(Vector2i(7, 3)):
 		_fail("The second level must load its own terrain layout.")
 		return
+	if not exit_sound.playing:
+		_fail("The opening sound must continue across the level transition.")
+		return
 	joe.position = key.position
 	await physics_frame
 	await physics_frame
@@ -58,10 +65,15 @@ func _run() -> void:
 		_fail("Clearing the second test level must show the prototype completion menu.")
 		return
 	var saved_progress: CaveProgress = CaveProgress.new()
+	if not exit_sound.playing or exit_sound.process_mode != Node.PROCESS_MODE_ALWAYS:
+		_fail("The final exit sound must continue over the completion menu.")
+		return
 	if not saved_progress.load_progress() or saved_progress.completed_indices != [0, 1]:
 		_fail("Completing both levels must save both completion records.")
 		return
 	gameplay.get_node("PickupSound").stop()
+	gameplay.get_node("ExitSound").stop()
+	gameplay.get_node("ExitSound").stream = null
 	gameplay.get_node("PickupSound").stream = null
 	for frame in range(25):
 		await physics_frame

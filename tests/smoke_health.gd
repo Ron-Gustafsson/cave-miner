@@ -27,6 +27,14 @@ func _run() -> void:
 		_fail("Rat contact must cause one hit and start temporary immunity.")
 		return
 	var damage_sound: AudioStreamPlayer = gameplay.get_node("DamageSound")
+	var game_over_sound: AudioStreamPlayer = gameplay.get_node("GameOverSound")
+	if game_over_sound.playing or game_over_sound.stream == damage_sound.stream:
+		_fail("Ordinary damage must use a separate sound from Game Over.")
+		return
+	var feedback: Control = gameplay.get_node("HUD/DamageFeedback")
+	if feedback.remaining <= 0.0 or joe.hit_seconds <= 0.0:
+		_fail("A rat hit must trigger the impact animation and Joe's visual recoil.")
+		return
 	if not damage_sound.playing or damage_sound.stream == gameplay.get_node("PickupSound").stream or damage_sound.stream.get_length() < 0.2:
 		_fail("Losing a life to a rat must play a distinct impact sound.")
 		return
@@ -76,15 +84,23 @@ func _run() -> void:
 	if retry.text != "Retry" or continue_button.visible:
 		_fail("Game Over must offer Retry but not Continue.")
 		return
-	if gameplay.pause_menu.get_node("Center/Content/Restart").visible or not damage_sound.playing:
+	if gameplay.pause_menu.get_node("Center/Content/Restart").visible or not game_over_sound.playing or damage_sound.playing:
 		_fail("Game Over must hide Restart Level and keep the final hit audible.")
 		return
 	for frame in range(5):
 		await physics_frame
-	if not damage_sound.playing:
+	if not game_over_sound.playing:
 		_fail("The final hit sound must continue while Game Over is paused.")
 		return
+	for frame in range(40):
+		await physics_frame
+	if feedback.remaining > 0.0:
+		_fail("The final hit overlay must finish during Game Over instead of freezing.")
+		return
 	retry.pressed.emit()
+	if feedback.remaining > 0.0 or joe.hit_seconds > 0.0:
+		_fail("Retry must clear the old damage feedback.")
+		return
 	if paused or gameplay.level_index != 1 or gameplay.lives != 3 or gameplay.dynamite_count != 5 or joe.is_dead or hearts.get_child_count() != 1 or gameplay.get_node("Dynamites").get_child_count() != 0 or gameplay.pause_menu != null:
 		_fail("Retry must reset the same level with three lives and its pickup.")
 		return

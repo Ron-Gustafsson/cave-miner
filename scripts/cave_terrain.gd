@@ -11,6 +11,7 @@ var navigation_grid: AStarGrid2D = AStarGrid2D.new()
 
 func _ready() -> void:
 	_build_tileset()
+	$Cracks.draw.connect(_draw_cracks)
 
 
 func load_layout(layout: PackedStringArray) -> void:
@@ -31,6 +32,9 @@ func load_layout(layout: PackedStringArray) -> void:
 					set_cell(cell, 0, Vector2i(1, 0))
 					navigation_grid.set_point_solid(cell)
 	update_internals()
+	$Depth.queue_redraw()
+	$Surfaces.queue_redraw()
+	$Cracks.queue_redraw()
 
 
 func open_path(from_cell: Vector2i, to_cell: Vector2i) -> Array[Vector2i]:
@@ -67,6 +71,7 @@ func advance_drilling(cell: Vector2i, delta: float) -> bool:
 
 	# Progress belongs to the terrain cell and persists when Joe stops moving.
 	drill_progress[cell] = drill_progress.get(cell, 0.0) + delta
+	$Cracks.queue_redraw()
 	if drill_progress[cell] < settings.drill_duration_seconds:
 		return false
 
@@ -79,16 +84,30 @@ func remove_dirt(cell: Vector2i) -> bool:
 		return false
 	drill_progress.erase(cell)
 	erase_cell(cell)
+	$Surfaces.queue_redraw()
+	$Cracks.queue_redraw()
 	navigation_grid.set_point_solid(cell, false)
 	update_internals()
 	tile_removed.emit(cell)
 	return true
 
 
+func _draw_cracks() -> void:
+	for cell: Vector2i in drill_progress:
+		var fraction: float = drill_progress[cell] / settings.drill_duration_seconds
+		var center: Vector2 = map_to_local(cell)
+		for i in range(6):
+			var ray: Vector2 = Vector2.from_angle(i * TAU / 6.0 + cell.x) * (0.12 + fraction) * settings.tile_size * 0.39
+			var bend: Vector2 = center + ray * 0.57 + ray.orthogonal() * 0.14
+			$Cracks.draw_polyline(PackedVector2Array([center,bend,center+ray]), Color("#321c1b"), 1.5 + fraction * 2.0, true)
+			if fraction > 0.45:
+				$Cracks.draw_line(bend, bend + ray.rotated(0.7) * 0.45, Color("#48231c"), 1.5, true)
+
+
 func _build_tileset() -> void:
 	var tile_pixels: int = settings.tile_size
 	var image: Image = Image.create(tile_pixels * 2, tile_pixels, false, Image.FORMAT_RGBA8)
-	image.fill_rect(Rect2i(0, 0, tile_pixels, tile_pixels), Color("#795034"))
+	image.fill_rect(Rect2i(0, 0, tile_pixels, tile_pixels), Color("#b96134"))
 	image.fill_rect(Rect2i(tile_pixels, 0, tile_pixels, tile_pixels), Color("#686c72"))
 
 	var atlas: TileSetAtlasSource = TileSetAtlasSource.new()

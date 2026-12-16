@@ -99,6 +99,9 @@ func _run() -> void:
 	if rat.position.distance_to(joe.position) > 25.0 or second_rat.position.distance_to(terrain.map_to_local(Vector2i(9, 9))) > 25.0:
 		_fail("Both pursuit tactics must make progress toward their different targets.")
 		return
+	gameplay.queue_free()
+	for frame in range(20):
+		await physics_frame
 	print("PASS: distinct tactics, rat separation, patrol, line of sight, opened route")
 	quit()
 
