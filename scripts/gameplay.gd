@@ -48,6 +48,8 @@ func _physics_process(delta: float) -> void:
 		return
 	invulnerable_seconds = maxf(0.0, invulnerable_seconds - delta)
 	_update_visibility()
+	var nearest_chaser: float = $Rats.update_chase_audio(delta)
+	$MinerJoe.update_heartbeat(nearest_chaser, delta)
 	for child in $Rats.get_children():
 		var rat: CaveRat = child
 		if rat.state != CaveRat.State.DEAD and rat.global_position.distance_to($MinerJoe.global_position) <= 39.0 and rat.get_node("ContactArea").overlaps_body($MinerJoe):
@@ -85,10 +87,19 @@ func _reveal(item: Node2D) -> void:
 	for charge: CaveDynamite in $Dynamites.get_children():
 		if charge.exploded and charge.global_position.distance_to(item.global_position) < charge.settings.tile_size * charge.settings.dynamite_radius_tiles:
 			alpha = maxf(alpha, minf(1.0, charge.explosion_light.energy))
-	if alpha > 0.0 and origin != item.global_position:
+	var rat: CaveRat = item as CaveRat
+	var clear_view: bool = true
+	if (alpha > 0.0 or (rat != null and rat.needs_sight())) and origin != item.global_position:
 		var ray: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(origin, item.global_position, 1)
 		if not get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
+			clear_view = false
 			alpha = 0.0
+	if rat != null:
+		rat.update_visibility(alpha, clear_view)
+		# Reflections, explosion light and the nearby ambient light cannot trigger a hiss.
+		var offset: Vector2 = item.global_position - origin
+		rat.in_beam = clear_view and alpha >= 0.35 and not offset.is_zero_approx() and $MinerJoe.lamp_visibility(offset, true) >= 0.35
+		return
 	item.visible = alpha > 0.0
 	item.modulate.a = alpha
 
@@ -123,6 +134,7 @@ func take_damage(source: Vector2 = Vector2.INF) -> void:
 	lives -= 1
 	invulnerable_seconds = $MinerJoe.settings.damage_immunity_seconds
 	if lives == 0:
+		$MinerJoe.stop_heartbeat()
 		$DamageSound.stop()
 		$GameOverSound.play()
 	else:
@@ -233,6 +245,7 @@ func _load_level(index: int) -> void:
 	$Terrain.load_layout(level.layout)
 	for previous_rat in $Rats.get_children():
 		previous_rat.free()
+	$Rats.hiss_delay = 0.0
 	for previous_heart in $Hearts.get_children():
 		previous_heart.free()
 	for previous_pickup in $DynamitePickups.get_children():
@@ -292,6 +305,7 @@ func _on_exit_body_entered(body: Node2D) -> void:
 		$HUD/Root/Hint.text = "The exit is locked. Find the key."
 		return
 	transitioning = true
+	$MinerJoe.stop_heartbeat()
 	$ExitSound.play()
 	if progress.complete_level(level_index):
 		progress_save_failed = not progress.save_progress()

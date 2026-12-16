@@ -1,5 +1,9 @@
 # Cave Miner - tilanne 16.12.2026
 
+- Vaihe 4.1. Jahtaaja sähähtää vasta paljastuessaan otsalampun keilassa, kerran takaa-ajoa kohti. Yhtä aikaa paljastuvista rotista vain lähin sähähtää. Murinan tilalla kuuluu Joen sydämen syke, joka kiihtyy lähimmän jahtaajan tullessa alle neljän ruudun päähän ja rauhoittuu vaaran väistyessä. Kynsien rapina säilyi ennallaan. Kaikki 14 testiä läpäistiin. Äänten tasapaino odottaa Ronin pelitestiä.
+
+- Ron hyväksyi jälkinäkyvyyden, kiiluvat silmät, kynsien rapinan ja suuntaäänet. Valossa nähdyn rotan hahmo hiipuu 2,5 sekunnissa. Takaa-ajajan punaiset silmät kirkastuvat kolmen ruudun sisällä. Seinä katkaisee näkyvyyden heti.
+
 - Vaiheessa 4.1 luola sai sinertävän kerrostaustan, kiteet, tippukivet, juuret, harmaan liuskekallion ja ruskean savimaan. Poraus kasvattaa halkeamia. Otsalampun lämmin keila, lähivalo ja leijuva pöly korostavat pimeyttä. Seinät kätkevät rotat, oven ja kerättävät. Kaikki 13 testiä läpäisivät, myös uusi näkyvyystesti. Tunnelma, pintojen erottuvuus ja suorituskyky odottavat PC-pelitestiä.
 
 - Tavallisessa vahingossa kuuluu lyhyt isku ja viimeisen elämän menetyksessä erillinen laskeva Game Over -ääni. Retry katkaisee toiston. Puheäänite on tallessa paikallisesti myöhempää kehittäjä-äänivalintaa varten. Äänitasot odottavat pelitestiä.

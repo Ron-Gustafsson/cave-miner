@@ -84,6 +84,8 @@ func _run() -> void:
 			return
 		print("PASS: ", case_data["name"], " min separation=", snappedf(minimum_separation, 0.1), " movement=", snappedf(progress, 0.1))
 		gameplay.free()
+	# Let the audio mixer release the last pack's active streams before shutdown.
+	await create_timer(0.35).timeout
 	quit()
 
 

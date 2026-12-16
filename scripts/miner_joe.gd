@@ -16,6 +16,10 @@ var drill_burst_direction: Vector2 = Vector2.RIGHT
 var drill_burst_seconds: float = 0.0
 const DRILL_BURST_DURATION: float = 0.36
 const BEAM_HALF_ANGLE: float = 0.62
+const HEARTBEAT_RANGE_TILES: float = 4.0
+var pulse_intensity: float = 0.0
+var pulse_phase: float = 0.0
+@onready var heartbeat: AudioStreamPlayer = $Heartbeat
 @onready var drill_ray: RayCast2D = $DrillRay
 @onready var terrain: CaveTerrain = get_parent().get_node("Terrain")
 @onready var ambient_light: PointLight2D = $AmbientLight
@@ -25,6 +29,7 @@ const BEAM_HALF_ANGLE: float = 0.62
 
 
 func _ready() -> void:
+	$Listener.make_current()
 	ambient_light.texture = _make_light_texture(false)
 	ambient_light.energy = 0.92
 	headlamp.energy = 1.24
@@ -107,6 +112,7 @@ func show_damage(seconds: float, source: Vector2 = Vector2.INF) -> void:
 
 
 func reset_health_state() -> void:
+	stop_heartbeat()
 	is_dead = false
 	damage_flash_seconds = 0.0
 	hit_seconds = 0.0
@@ -117,6 +123,31 @@ func reset_health_state() -> void:
 	animation_time = 0.0
 	drill_burst_seconds = 0.0
 	queue_redraw()
+
+
+func update_heartbeat(distance_tiles: float, delta: float) -> void:
+	# Only the interval between pairs changes, keeping the two soft thuds low.
+	var target: float = 0.0
+	if distance_tiles < HEARTBEAT_RANGE_TILES:
+		target = 0.18 + 0.82 * (1.0 - smoothstep(0.8, HEARTBEAT_RANGE_TILES, distance_tiles))
+	var rate: float = 3.0 if target > pulse_intensity else 0.44
+	if pulse_intensity == 0.0 and target > 0.0:
+		pulse_phase = 1.0
+	pulse_intensity = move_toward(pulse_intensity, target, rate * delta)
+	if pulse_intensity == 0.0:
+		return
+	var beats_per_minute: float = lerpf(62.0, 144.0, pulse_intensity)
+	pulse_phase += delta * beats_per_minute / 60.0
+	if pulse_phase >= 1.0:
+		pulse_phase = fmod(pulse_phase, 1.0)
+		heartbeat.volume_db = lerpf(-33.0, -23.0, pulse_intensity)
+		heartbeat.play()
+
+
+func stop_heartbeat() -> void:
+	heartbeat.stop()
+	pulse_intensity = 0.0
+	pulse_phase = 0.0
 
 
 func _draw() -> void:
@@ -244,9 +275,9 @@ func _draw_drill_burst() -> void:
 		draw_circle(piece_position, (3.5 if index % 3 == 0 else 2.5) * (1.0 - age * 0.45), color)
 
 
-func lamp_visibility(offset: Vector2) -> float:
+func lamp_visibility(offset: Vector2, beam_only: bool = false) -> float:
 	var distance: float = offset.length() / settings.tile_size
-	var near: float = 1.0 - smoothstep(0.9, settings.ambient_light_range_tiles, distance)
+	var near: float = 0.0 if beam_only else 1.0 - smoothstep(0.9, settings.ambient_light_range_tiles, distance)
 	var beam: float = 1.0 - smoothstep(0.32, BEAM_HALF_ANGLE, absf(facing.angle_to(offset)))
 	return maxf(near, beam * (1.0 - smoothstep(3.0, settings.headlamp_range_tiles, distance)))
 

@@ -1,7 +1,13 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/cave_rat.gd" id="1_script"]
 [ext_resource type="Resource" path="res://resources/game_settings.tres" id="2_settings"]
+
+[ext_resource type="AudioStream" path="res://assets/audio/rat_step.wav" id="3_step"]
+[ext_resource type="AudioStream" path="res://assets/audio/rat_hiss.wav" id="4_hiss"]
+
+[sub_resource type="CanvasItemMaterial" id="Eyes"]
+light_mode = 1
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_rat"]
 radius = 18.0
@@ -11,6 +17,23 @@ collision_layer = 4
 collision_mask = 5
 script = ExtResource("1_script")
 settings = ExtResource("2_settings")
+
+[node name="Eyes" type="Node2D" parent="."]
+material = SubResource("Eyes")
+visible = false
+
+[node name="Steps" type="AudioStreamPlayer2D" parent="."]
+stream = ExtResource("3_step")
+panning_strength = 2.2
+
+[node name="OtherFoot" type="AudioStreamPlayer2D" parent="."]
+panning_strength = 2.2
+
+[node name="Hiss" type="AudioStreamPlayer2D" parent="."]
+stream = ExtResource("4_hiss")
+panning_strength = 2.2
+volume_db = -6.0
+attenuation = 0.72
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape2D_rat")

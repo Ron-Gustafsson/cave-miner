@@ -119,8 +119,7 @@ func _run() -> void:
 		_fail("The fatal blast must clean up even while Game Over is paused.")
 		return
 	paused = false
-	gameplay.get_node("DamageSound").stop()
-	gameplay.get_node("DamageSound").stream = null
+	gameplay.queue_free()
 	for frame in range(25):
 		await physics_frame
 	print("PASS: five charges, throw collision, place timer, blast cover, rat damage, Dirt, light, self-damage")

@@ -32,8 +32,8 @@ func _run() -> void:
 	joe.facing = Vector2.DOWN
 	await physics_frame
 	await physics_frame
-	if rat.visible:
-		push_error("The rat outside the near light must disappear behind Joe.")
+	if not rat.visible or rat.self_modulate.a <= 0.0:
+		push_error("A recently illuminated rat must fade gradually behind Joe.")
 		quit(1)
 		return
 	rat.position = joe.position + Vector2.UP * 50.0
