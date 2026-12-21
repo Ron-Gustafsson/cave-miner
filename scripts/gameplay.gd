@@ -22,6 +22,7 @@ var progress: CaveProgress = CaveProgress.new()
 var progress_save_failed: bool = false
 
 func _ready() -> void:
+	$Rats.rat_sound.connect($MinerJoe/CaveAmbience.on_rat_sound)
 	$PickupSound.stream = _make_pickup_sound()
 	$ExitSound.stream = _make_exit_sound()
 	$HUD/Root/Back.pressed.connect(_on_back_pressed)
@@ -50,6 +51,7 @@ func _physics_process(delta: float) -> void:
 	_update_visibility()
 	var nearest_chaser: float = $Rats.update_chase_audio(delta)
 	$MinerJoe.update_heartbeat(nearest_chaser, delta)
+	$MinerJoe/CaveAmbience.update_mix(delta, $MinerJoe.drilling, nearest_chaser < $MinerJoe.settings.rat_sound_range_tiles)
 	for child in $Rats.get_children():
 		var rat: CaveRat = child
 		if rat.state != CaveRat.State.DEAD and rat.global_position.distance_to($MinerJoe.global_position) <= 39.0 and rat.get_node("ContactArea").overlaps_body($MinerJoe):
@@ -135,6 +137,7 @@ func take_damage(source: Vector2 = Vector2.INF) -> void:
 	invulnerable_seconds = $MinerJoe.settings.damage_immunity_seconds
 	if lives == 0:
 		$MinerJoe.stop_heartbeat()
+		$MinerJoe/CaveAmbience.stop()
 		$DamageSound.stop()
 		$GameOverSound.play()
 	else:
@@ -246,6 +249,7 @@ func _load_level(index: int) -> void:
 	for previous_rat in $Rats.get_children():
 		previous_rat.free()
 	$Rats.hiss_delay = 0.0
+	$MinerJoe/CaveAmbience.reset()
 	for previous_heart in $Hearts.get_children():
 		previous_heart.free()
 	for previous_pickup in $DynamitePickups.get_children():
@@ -306,6 +310,7 @@ func _on_exit_body_entered(body: Node2D) -> void:
 		return
 	transitioning = true
 	$MinerJoe.stop_heartbeat()
+	$MinerJoe/CaveAmbience.stop()
 	$ExitSound.play()
 	if progress.complete_level(level_index):
 		progress_save_failed = not progress.save_progress()

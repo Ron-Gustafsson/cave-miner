@@ -1,6 +1,8 @@
 class_name RatSquad
 extends Node2D
 
+signal rat_sound(chasing: bool)
+
 var hiss_delay: float = 0.0
 
 
@@ -32,6 +34,7 @@ func update_chase_audio(delta: float) -> float:
 			revealed = rat
 	if revealed != null and hiss_delay <= 0.0:
 		revealed.hiss.play()
+		rat_sound.emit(true)
 		hiss_delay = revealed.hiss.stream.get_length() + 0.4
 	return nearest_distance
 

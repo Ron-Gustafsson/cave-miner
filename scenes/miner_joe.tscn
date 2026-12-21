@@ -1,8 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/miner_joe.gd" id="1_script"]
 [ext_resource type="Resource" path="res://resources/game_settings.tres" id="2_settings"]
 [ext_resource type="AudioStream" path="res://assets/audio/joe_heartbeat.wav" id="3_heartbeat"]
+[ext_resource type="Script" path="res://scripts/cave_ambience.gd" id="4_ambience"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_joe"]
 radius = 21.0
@@ -34,6 +35,9 @@ stream = ExtResource("3_heartbeat")
 volume_db = -30.0
 
 [node name="Listener" type="AudioListener2D" parent="."]
+
+[node name="CaveAmbience" type="AudioStreamPlayer2D" parent="."]
+script = ExtResource("4_ambience")
 
 [node name="Camera2D" type="Camera2D" parent="."]
 zoom = Vector2(1.5, 1.5)

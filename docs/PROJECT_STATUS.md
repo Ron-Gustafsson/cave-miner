@@ -1,4 +1,6 @@
-# Cave Miner - tilanne 16.12.2026
+# Cave Miner - tilanne 21.12.2026
+
+- Vaihe 4.1. Vesipisarat, putoavat kivet, ilmavirta ja kumahdukset kuuluvat aiemmin ja useammin lyhyissä kentissä. Rauhallisessa aloituksessa ensimmäinen pisara kuuluu 1,5–3,5 sekunnissa. Pidemmät hiljaiset jaksot kestävät 4–10 sekuntia. Äänenvoimakkuudet ja jahdin aikainen vaimennus säilyivät. Viisi testiä läpäistiin.
 
 - Vaihe 4.1. Jahtaaja sähähtää vasta paljastuessaan otsalampun keilassa, kerran takaa-ajoa kohti. Yhtä aikaa paljastuvista rotista vain lähin sähähtää. Murinan tilalla kuuluu Joen sydämen syke, joka kiihtyy lähimmän jahtaajan tullessa alle neljän ruudun päähän ja rauhoittuu vaaran väistyessä. Kynsien rapina säilyi ennallaan. Kaikki 14 testiä läpäistiin. Äänten tasapaino odottaa Ronin pelitestiä.
 

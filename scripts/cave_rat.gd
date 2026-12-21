@@ -134,6 +134,7 @@ func _process(delta: float) -> void:
 				foot.volume_db = (-12.0 if chasing else -19.0) + sound_rng.randf_range(-1.5, 1.5)
 				foot.pitch_scale = (1.08 if chasing else 0.94) * sound_rng.randf_range(0.91, 1.09)
 				foot.play()
+				squad.rat_sound.emit(chasing)
 	$Eyes.position = Vector2(9.0 * visual_look, -5.0 + sin(visual_phase * 2.0) * visual_motion)
 	$Eyes.scale = Vector2.ONE * (1.0 + 0.055 * sin(visual_time * 7.0 + agent_index))
 	visual_motion = move_toward(visual_motion, 1.0 if moving else 0.0, delta * 12.0)
