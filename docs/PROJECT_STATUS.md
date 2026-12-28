@@ -1,4 +1,9 @@
-# Cave Miner - tilanne 21.12.2026
+# Cave Miner - tilanne 28.12.2026
+
+- Vaihe 4.2 toteutettu. Ron vahvisti tietokoneella testaamiensa asetusten toimivan. Vibration- ja Camera Shake -kytkimet näyttävät nyt tilan tekstillä, värillä ja asennolla. Koko rivi on painettavissa. Ulkoasu tarkistettiin 1280 × 720 -koossa ja testit `smoke_settings.gd` ja `smoke_menu.gd` läpäistiin. Värinä ja Android-viennin värinäoikeus tarkistetaan vaiheessa 5.
+- Settings avautuu pää- ja taukovalikosta. Kolme ääniväylää säilyttävät hyväksytyn äänitasapainon oletusarvoilla. Asetukset tallentuvat versioituun `user://settings.json`-tiedostoon erillään etenemisestä. Vaiheen 4.2 alkuperäisessä testiajossa kaikki 16 testiä läpäistiin.
+
+- Ron hyväksyi 28.12.2026 vaiheen 4.1 äänimaailman toistaiseksi ja siirsi muutokset kehityshaaraan GitHubissa. Vaihe 4.2 jatkuu samalla haaralla.
 
 - Vaihe 4.1. Vesipisarat, putoavat kivet, ilmavirta ja kumahdukset kuuluvat aiemmin ja useammin lyhyissä kentissä. Rauhallisessa aloituksessa ensimmäinen pisara kuuluu 1,5–3,5 sekunnissa. Pidemmät hiljaiset jaksot kestävät 4–10 sekuntia. Äänenvoimakkuudet ja jahdin aikainen vaimennus säilyivät. Viisi testiä läpäistiin.
 
@@ -27,7 +32,7 @@
 
 - Ron hyväksyi 11.12.2026 muutoksen: D-012 tarkoittaa nyt kymmentä käsin suunniteltua kenttää aiemman viiden sijaan. Vaihe 4 etenee järjestyksessä 4.1 ulkoasu ja palaute, 4.2 Settings ja asetusten tallennus, 4.3 kentät 1-10, 4.4 PC-viimeistely ja koko pelin läpipelu. Vaihe 5 on Android-testi, APK ja portfolio.
 
-- Vaihe 3 valmis Ronin Godot-pelitestin perusteella: kaksi kenttää, tallentuva kenttävalinta, tauotus, Game Over ja Retry toimivat. Erillistä Level Complete -ruutua tai suoraa Game Over → päävalikko -painiketta ei tarvita nykyiseen pelisilmukkaan. Settings sekä musiikki, värinä ja kameran tärähdys toteutetaan vaiheessa 4.
+- Vaihe 3 valmis Ronin Godot-pelitestin perusteella: kaksi kenttää, tallentuva kenttävalinta, tauotus, Game Over ja Retry toimivat. Erillistä Level Complete -ruutua tai suoraa Game Over → päävalikko -painiketta ei tarvita nykyiseen pelisilmukkaan.
 
 - Kenttävalinta näkyy myös taukovalikossa toisessa kentässä; painike sulkee kesken olevan pelikerran ja avaa tallennetun kenttävalinnan. Projektin käynnistyskohtaus on `main_menu.tscn`: Godotin F5 käynnistää päävalikosta, F6 käynnistää avoinna olevan kohtauksen suoraan. `smoke_menu.gd` tarkistaa käynnistysasetuksen ja painikkeen; `smoke_level_selection.gd` tarkistaa reitin taukovalikosta valintaan. Ron vahvisti toiminnan Godotissa.
 
@@ -64,12 +69,11 @@
 
 ## Kesken ja seuraavaksi
 
-- Vaihe 4.1: yhtenäinen moderni cartoon-ilme, Joen ja rottien animaatiot, maaston ja esineiden luettavuus otsalampun valossa, poraus- ja räjähdyshiukkaset sekä osuma-, kuolema- ja voittopalaute. Hio nykyiset äänet ja lisää harkittu musiikki/taustaäänet. Toteuta pieninä kokonaisuuksina kentissä 1–2 ja arvioi näkyvyys, pelituntuma sekä suorituskyky Godotissa.
-- Vaihe 4.2: Settings musiikille, ääniefekteille, värinälle ja kameran tärähdykselle; valinnat toimivat ja tallentuvat. Vaihe 4.3: suunnittele ja toteuta kentät 3–10 yksitellen, hio samalla kenttiä 1–2; kymmenennen jälkeen Game Complete. Ennen kolmannen kentän lisäämistä varmista, että nykyinen kahden kentän tallenne säilyttää avatut ja läpäistyt kentät luettelon kasvaessa. Vaihe 4.4: säädä vaikeustaso, korjaa virheet ja pelaa kaikki kymmenen kenttää läpi tietokoneella.
+- Vaihe 4.3: suunnittele ja toteuta kentät 3–10 yksitellen, hio samalla kenttiä 1–2; kymmenennen jälkeen Game Complete. Ennen kolmannen kentän lisäämistä varmista, että nykyinen kahden kentän tallenne säilyttää avatut ja läpäistyt kentät luettelon kasvaessa. Vaihe 4.4: säädä vaikeustaso, korjaa virheet ja pelaa kaikki kymmenen kenttää läpi tietokoneella.
 - Vaihe 5: vasta toimivan PC-version jälkeen Android-vienti, APK, testi omalla puhelimella sekä README:n ja portfolioesittelyn viimeistely.
 
 ## Esteet ja testit
 
 - Godot 4.7.2: projektin tuonti ja pääkohtaus käynnistyvät. `smoke_rats.gd`, `smoke_levels.gd`, `smoke_menu.gd`, `smoke_movement.gd`, `smoke_drilling.gd` ja `smoke_joystick.gd` läpäisevät: eri taktiikoiden erilliset reitit, rottien vähintään 35,5 pikselin etäisyys pitkän yhteisen takaa-ajon aikana, partio ja pysähdys, kallion katkaisema näköyhteys, poratun reitin avautuminen sekä aiemmat kenttä-, tauko-, liike-, poraus- ja joystick-tarkistukset. Tuntuma odottaa Godotissa pelaamista. Eristetty testiympäristö estää Godotin käyttäjälokien ja editoriasetusten kirjoituksen; pelitestit toimivat.
 - Näyttö- tai Android-laitetestiä ei ole tehty. Paikallisessa SDK:ssa on ADB 36.0.2, Platform 36 ja Build-Tools 36.1.0. Godotin ohjeen mukaiset Platform 35, Build-Tools 35.0.1, Command-line Tools, CMake 3.10.2.4988404, NDK 28.1.13356709 ja Godot 4.7.2:n export-mallit puuttuvat. Java 21 löytyi (ohje suosittelee 17:ää); Android-asennuksia tai koneen asetuksia ei muutettu.
-- Elämien ja uudelleenyrityksen säännöt ratkaistu. Kenttien eteneminen tallennetaan paikallisesti; asetusten tallennus, Android ja koko kymmenen kentän läpipelu odottavat myöhempää vaihetta.
+- Elämien ja uudelleenyrityksen säännöt ratkaistu. Kenttien eteneminen ja asetukset tallennetaan paikallisesti; Android ja koko kymmenen kentän läpipelu odottavat myöhempää vaihetta.

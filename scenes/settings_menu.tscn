@@ -1,0 +1,162 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/settings_menu.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/settings_switch.gd" id="2_switch"]
+
+[node name="SettingsMenu" type="Control"]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.12, 0.085, 0.08, 1)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Content" type="VBoxContainer" parent="Center"]
+custom_minimum_size = Vector2(680, 0)
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Center/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.81, 0.28, 1)
+theme_override_font_sizes/font_size = 48
+text = "SETTINGS"
+horizontal_alignment = 1
+
+[node name="Options" type="GridContainer" parent="Center/Content"]
+layout_mode = 2
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 12
+columns = 3
+
+[node name="MasterLabel" type="Label" parent="Center/Content/Options"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Master Volume"
+
+[node name="Master" type="HSlider" parent="Center/Content/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+step = 1.0
+value = 100.0
+
+[node name="MasterValue" type="Label" parent="Center/Content/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(75, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "100%"
+horizontal_alignment = 2
+
+[node name="EffectsLabel" type="Label" parent="Center/Content/Options"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Sound Effects"
+
+[node name="Effects" type="HSlider" parent="Center/Content/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+step = 1.0
+value = 100.0
+
+[node name="EffectsValue" type="Label" parent="Center/Content/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "100%"
+horizontal_alignment = 2
+
+[node name="AmbientLabel" type="Label" parent="Center/Content/Options"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Ambient Sounds"
+
+[node name="Ambient" type="HSlider" parent="Center/Content/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+step = 1.0
+value = 100.0
+
+[node name="AmbientValue" type="Label" parent="Center/Content/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "100%"
+horizontal_alignment = 2
+
+[node name="Vibration" type="Button" parent="Center/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+toggle_mode = true
+button_pressed = true
+text = "Vibration"
+flat = true
+alignment = 0
+script = ExtResource("2_switch")
+
+[node name="CameraShake" type="Button" parent="Center/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+toggle_mode = true
+button_pressed = true
+text = "Camera Shake"
+flat = true
+alignment = 0
+script = ExtResource("2_switch")
+
+[node name="Status" type="Label" parent="Center/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.69, 0.65, 1)
+theme_override_font_sizes/font_size = 18
+text = "Changes are saved automatically"
+horizontal_alignment = 1
+
+[node name="Actions" type="HBoxContainer" parent="Center/Content"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Reset" type="Button" parent="Center/Content/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Reset Settings"
+
+[node name="Back" type="Button" parent="Center/Content/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Back"

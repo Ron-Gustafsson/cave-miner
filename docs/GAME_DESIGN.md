@@ -44,8 +44,8 @@ Tämä on v1.1-suunnitelman pelivaatimusten ainoa ylläpidettävä kooste. Ronin
 
 - Jokaisessa kentässä yksi avain ja yksi aluksi lukittu uloskäynti. Avaimen kerännyt Joe päättää kentän ovella; seuraava kenttä avautuu ja eteneminen tallennetaan. Kymmenennen jälkeen Game Complete. Avaimelle ja ovelle on päästävä ilman pakollista dynamiittia.
 - Vaaka-asento; vasemmalla virtuaalinen joystick, oikealla Throw ja Place, lisäksi Pause. Monikosketus sallii liikkeen ja toiminnon yhtä aikaa. Kehityksessä myös näppäimistö. Näytä sydämet, dynamiitti, avain ja kentän numero. Skaalaa eri kokoihin ja kuvasuhteisiin sekä huomioi turvalliset alueet.
-- Näkymät: Main Menu, Level Selection, Gameplay, Pause Menu, Settings, Game Over, Level Complete ja Game Complete. Asetuksissa musiikki, ääniefektit, värinä ja kameran tärähdys.
-- Paikalliseen, validoituun ja turvallisesti kirjoitettuun JSON-tallennukseen kuuluvat avatut ja läpäistyt kentät, asetukset ja formaattiversio. Puuttuva tai vioittunut tallenne ei saa rikkoa peliä. Nykyisten kahden kentän tallenteiden eteneminen säilytetään, kun kenttäluettelo kasvaa kymmeneen. Kesken olevan kentän maasto ei tallennu. Sovelluksen siirtyessä taustalle peli taukoaa, eikä ajastin tai vihollinen jatka siellä.
+- Näkymät: Main Menu, Level Selection, Gameplay, Pause Menu, Settings, Game Over, Level Complete ja Game Complete. Settings avautuu pää- ja taukovalikosta: Master Volume, Sound Effects, Ambient Sounds (oletus 100 %), Vibration ja Camera Shake (oletus päällä) sekä Reset Settings. Musiikkia ei ole suunniteltu.
+- Paikalliset, validoidut ja turvallisesti kirjoitetut version sisältävät JSON-tallenteet ovat erilliset kenttien etenemiselle (`progress.json`) ja asetuksille (`settings.json`). Puuttuva tai vioittunut tallenne ei saa rikkoa peliä. Nykyisten kahden kentän tallenteiden eteneminen säilytetään, kun kenttäluettelo kasvaa kymmeneen. Kesken olevan kentän maasto ei tallennu. Sovelluksen siirtyessä taustalle peli taukoaa, eikä ajastin tai vihollinen jatka siellä.
 
 ## Kentät ja säädettävät lähtöarvot
 

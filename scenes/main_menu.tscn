@@ -72,6 +72,10 @@ text = "Continue"
 layout_mode = 2
 text = "Restart Level"
 
+[node name="Settings" type="Button" parent="Center/Content"]
+layout_mode = 2
+text = "Settings"
+
 [node name="Quit" type="Button" parent="Center/Content" unique_id=2093519306]
 layout_mode = 2
 text = "Exit"

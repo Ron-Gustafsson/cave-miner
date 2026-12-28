@@ -42,5 +42,8 @@ func _run() -> void:
 		quit(1)
 		return
 
+	gameplay.queue_free()
+	for frame in range(25):
+		await physics_frame
 	print("PASS: four-direction movement, no gravity, normalized diagonal speed, rock boundary")
 	quit()

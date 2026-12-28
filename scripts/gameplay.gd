@@ -9,6 +9,8 @@ const DYNAMITE_PICKUP_SCENE: PackedScene = preload("res://scenes/dynamite_pickup
 const STARTING_LIVES: int = 3
 const MAX_LIVES: int = 5
 const STARTING_DYNAMITE: int = 5
+const SHAKE_DURATION: float = 0.24
+const SHAKE_STRENGTH: float = 7.0
 
 var pause_menu: CaveMenu
 var level_index: int = 0
@@ -20,8 +22,12 @@ var dynamite_count: int = STARTING_DYNAMITE
 var starting_level_index: int = 0
 var progress: CaveProgress = CaveProgress.new()
 var progress_save_failed: bool = false
+var shake_remaining: float = 0.0
+@onready var preferences: CavePreferences = get_node("/root/Preferences")
+@onready var camera: Camera2D = $MinerJoe/Camera2D
 
 func _ready() -> void:
+	preferences.changed.connect(_on_preferences_changed)
 	$Rats.rat_sound.connect($MinerJoe/CaveAmbience.on_rat_sound)
 	$PickupSound.stream = _make_pickup_sound()
 	$ExitSound.stream = _make_exit_sound()
@@ -45,6 +51,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_update_camera_shake(delta)
 	if lives <= 0 or transitioning:
 		return
 	invulnerable_seconds = maxf(0.0, invulnerable_seconds - delta)
@@ -142,12 +149,35 @@ func take_damage(source: Vector2 = Vector2.INF) -> void:
 		$GameOverSound.play()
 	else:
 		$DamageSound.play()
+	preferences.vibrate_damage()
+	if preferences.camera_shake_enabled:
+		shake_remaining = SHAKE_DURATION
+		camera.offset = Vector2(SHAKE_STRENGTH, 0.0)
 	$MinerJoe.show_damage(invulnerable_seconds, source)
 	$HUD/DamageFeedback.trigger($MinerJoe.get_global_transform_with_canvas().origin, lives == 0)
 	_update_lives()
 	if lives == 0:
 		$MinerJoe.is_dead = true
 		_show_game_over()
+
+
+func _update_camera_shake(delta: float) -> void:
+	if shake_remaining <= 0.0:
+		return
+	shake_remaining = maxf(0.0, shake_remaining - delta)
+	var fade: float = shake_remaining / SHAKE_DURATION
+	var elapsed: float = SHAKE_DURATION - shake_remaining
+	camera.offset = Vector2(cos(elapsed * 58.0), sin(elapsed * 73.0)) * SHAKE_STRENGTH * fade
+
+
+func _on_preferences_changed() -> void:
+	if not preferences.camera_shake_enabled:
+		_clear_camera_shake()
+
+
+func _clear_camera_shake() -> void:
+	shake_remaining = 0.0
+	camera.offset = Vector2.ZERO
 
 
 func _make_exit_sound() -> AudioStreamWAV:
@@ -244,6 +274,7 @@ func _load_level(index: int) -> void:
 	$PickupSound.stop()
 	$DamageSound.stop()
 	$GameOverSound.stop()
+	_clear_camera_shake()
 	$HUD/DamageFeedback.clear()
 	$Terrain.load_layout(level.layout)
 	for previous_rat in $Rats.get_children():
