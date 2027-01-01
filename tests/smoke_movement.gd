@@ -33,12 +33,16 @@ func _run() -> void:
 		quit(1)
 		return
 
-	Input.action_press("ui_right")
-	for frame in range(240):
+	Input.action_press("ui_left")
+	for frame in range(60):
 		await physics_frame
-	Input.action_release("ui_right")
-	if joe.position.x > 940.5:
-		push_error("Joe crossed the rock boundary.")
+	Input.action_release("ui_left")
+	var terrain: CaveTerrain = gameplay.get_node("Terrain")
+	var wall: Vector2i = Vector2i(1, 3)
+	var boundary: float = terrain.map_to_local(wall).x + terrain.settings.tile_size * 0.5
+	var radius: float = joe.get_node("CollisionShape2D").shape.radius
+	if not terrain.is_rock(wall) or absf(joe.position.x - boundary - radius) > 0.5:
+		push_error("Joe must stop against the starting chamber's rock wall.")
 		quit(1)
 		return
 

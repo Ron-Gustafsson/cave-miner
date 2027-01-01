@@ -46,5 +46,3 @@ script = ExtResource("4_ambience")
 zoom = Vector2(1.5, 1.5)
 limit_left = 0
 limit_top = 0
-limit_right = 1024
-limit_bottom = 768

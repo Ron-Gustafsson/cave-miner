@@ -23,6 +23,7 @@ var starting_level_index: int = 0
 var progress: CaveProgress = CaveProgress.new()
 var progress_save_failed: bool = false
 var shake_remaining: float = 0.0
+var key_view_cell: Vector2i = Vector2i.ZERO
 @onready var preferences: CavePreferences = get_node("/root/Preferences")
 @onready var camera: Camera2D = $MinerJoe/Camera2D
 
@@ -55,6 +56,12 @@ func _physics_process(delta: float) -> void:
 	if lives <= 0 or transitioning:
 		return
 	invulnerable_seconds = maxf(0.0, invulnerable_seconds - delta)
+	if key_view_cell != Vector2i.ZERO and not has_key:
+		# Ease one tile toward the shaft without changing zoom or revealing hidden objects.
+		var lookout: Vector2 = $Terrain.map_to_local(key_view_cell)
+		var tile_size: float = $Terrain.settings.tile_size
+		var distance: float = $MinerJoe.position.distance_to(lookout) / tile_size
+		camera.position = lookout.direction_to($Key.position) * tile_size * (1.0 - smoothstep(0.0, 3.0, distance))
 	_update_visibility()
 	var nearest_chaser: float = $Rats.update_chase_audio(delta)
 	$MinerJoe.update_heartbeat(nearest_chaser, delta)
@@ -262,7 +269,10 @@ func _load_level(index: int) -> void:
 	if index < 0 or index >= CaveLevelCatalog.count():
 		push_error("Invalid level index: %d" % index)
 		return
-	var level: CaveLevel = CaveLevelCatalog.level(index)
+	_setup_level(index, CaveLevelCatalog.level(index))
+
+
+func _setup_level(index: int, level: CaveLevel) -> void:
 	if not level.is_valid():
 		push_error("Invalid level data: %d" % index)
 		return
@@ -276,11 +286,16 @@ func _load_level(index: int) -> void:
 	$GameOverSound.stop()
 	_clear_camera_shake()
 	$HUD/DamageFeedback.clear()
-	$Terrain.load_layout(level.layout)
+	$Terrain.load_level(level)
+	key_view_cell = level.key_view_cell
+	camera.position = Vector2.ZERO
+	var extent: Vector2i = $Terrain.navigation_grid.region.size * $Terrain.settings.tile_size
+	camera.limit_right = extent.x
+	camera.limit_bottom = extent.y
 	for previous_rat in $Rats.get_children():
 		previous_rat.free()
 	$Rats.hiss_delay = 0.0
-	$MinerJoe/CaveAmbience.reset()
+	$MinerJoe/CaveAmbience.reset(level.wet_cave)
 	for previous_heart in $Hearts.get_children():
 		previous_heart.free()
 	for previous_pickup in $DynamitePickups.get_children():
@@ -318,14 +333,13 @@ func _load_level(index: int) -> void:
 	_update_lives()
 	_update_dynamite()
 	_update_visibility()
-	if progress_save_failed:
-		$HUD/Root/Hint.text = "Progress could not be saved."
 
 
 func _on_key_body_entered(body: Node2D) -> void:
 	if body != $MinerJoe or has_key or transitioning or lives <= 0:
 		return
 	has_key = true
+	camera.position = Vector2.ZERO
 	_play_pickup_sound()
 	$Key.hide()
 	$Key.set_deferred("monitoring", false)
@@ -334,10 +348,7 @@ func _on_key_body_entered(body: Node2D) -> void:
 
 
 func _on_exit_body_entered(body: Node2D) -> void:
-	if body != $MinerJoe or transitioning or lives <= 0:
-		return
-	if not has_key:
-		$HUD/Root/Hint.text = "The exit is locked. Find the key."
+	if body != $MinerJoe or not has_key or transitioning or lives <= 0:
 		return
 	transitioning = true
 	$MinerJoe.stop_heartbeat()
@@ -356,7 +367,8 @@ func _on_exit_body_entered(body: Node2D) -> void:
 func _show_prototype_completion() -> void:
 	_open_pause_menu()
 	pause_menu.get_node("Center/Content/Title").text = "TEST LEVELS CLEARED"
-	pause_menu.get_node("Center/Content/Status").text = "Progress could not be saved" if progress_save_failed else "Two levels complete; more are in development"
+	var status: String = "%d levels complete. More are in development." % CaveLevelCatalog.count()
+	pause_menu.get_node("Center/Content/Status").text = "Progress could not be saved" if progress_save_failed else status
 	pause_menu.get_node("Center/Content/Continue").hide()
 	pause_menu.get_node("Center/Content/Restart").hide()
 	pause_menu.get_node("Center/Content/Play").text = "Play Again"
@@ -364,7 +376,7 @@ func _show_prototype_completion() -> void:
 
 func _update_status() -> void:
 	$HUD/Root/LevelStatus.text = "Level %d  ·  Key %s" % [level_index + 1, "Yes" if has_key else "No"]
-	$HUD/Root/Hint.text = "Reach the exit" if has_key else "Find the key, then reach the exit"
+	$HUD/Root/SaveError.visible = progress_save_failed
 
 
 func _update_lives() -> void:

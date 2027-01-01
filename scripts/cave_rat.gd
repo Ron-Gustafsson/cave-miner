@@ -23,7 +23,12 @@ var has_waypoint: bool = false
 var chase_goal: Vector2i
 var has_chase_goal: bool = false
 var idle_seconds: float = 0.0
-var search_seconds: float = 0.0
+var memory_left: float = 0.0
+var search_left: float = 0.0
+var search_goal: Vector2i
+var search_route: Array[Vector2i] = []
+var seen_direction: Vector2i
+var sees_joe: bool = false
 var yield_seconds: float = 0.0
 var plan_delay: float = 0.0
 var blocked_seconds: float = 0.0
@@ -150,6 +155,7 @@ func _process(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	fade_left = maxf(0.0, fade_left - delta)
+	sees_joe = false
 	if terrain == null or state == State.HURT or state == State.DEAD:
 		return
 	if state == State.YIELD:
@@ -160,16 +166,7 @@ func _physics_process(delta: float) -> void:
 				return
 			state = State.PATROL
 	else:
-		var alerted: bool = tactic == Tactic.FLANK and partner != null and partner.state == State.CHASE and global_position.distance_to(player.global_position) <= settings.tile_size * 7.0
-		if _can_see_player() or alerted:
-			state = State.CHASE
-			last_seen_cell = _world_to_cell(player.global_position)
-			search_seconds = 1.0
-		elif state == State.CHASE:
-			search_seconds -= delta
-			if search_seconds <= 0.0:
-				state = State.PATROL
-				has_chase_goal = false
+		_update_pursuit(delta)
 	if state == State.IDLE:
 		idle_seconds -= delta
 		if idle_seconds > 0.0:
@@ -195,13 +192,15 @@ func _physics_process(delta: float) -> void:
 	blocked_seconds = 0.0
 	var next_position: Vector2 = terrain.to_global(terrain.map_to_local(waypoint_cell))
 	var distance: float = global_position.distance_to(next_position)
-	var speed: float = settings.tile_size * settings.enemy_speed_tiles_per_second
+	var speed: float = settings.tile_size * (settings.rat_chase_speed_tiles_per_second if state == State.CHASE else settings.enemy_speed_tiles_per_second)
 	velocity = (next_position - global_position).normalized() * minf(speed, distance / delta)
 	var previous_position: Vector2 = global_position
 	move_and_slide()
 	if global_position.distance_to(previous_position) < 0.1 and distance > 1.0:
 		stalled_seconds += delta
 		if stalled_seconds >= 0.35:
+			if state == State.CHASE:
+				_start_local_patrol()
 			waypoint_cell = departure_cell
 			state = State.YIELD
 			has_chase_goal = false
@@ -217,6 +216,90 @@ func _physics_process(delta: float) -> void:
 			going_home = not going_home
 			state = State.IDLE
 			idle_seconds = 0.4
+
+
+func _update_pursuit(delta: float) -> void:
+	sees_joe = _can_see_player()
+	var report: bool = tactic == Tactic.FLANK and is_instance_valid(partner) and partner.state == State.CHASE and partner.sees_joe and global_position.distance_to(partner.global_position) <= settings.tile_size * 7.0
+	if sees_joe or report:
+		if not search_route.is_empty():
+			search_route.clear()
+		if state != State.CHASE:
+			plan_delay = 0.0
+		state = State.CHASE
+		memory_left = settings.rat_memory_seconds
+		search_left = 0.0
+		if sees_joe:
+			last_seen_cell = _world_to_cell(player.global_position)
+			var motion: Vector2 = player.velocity
+			seen_direction = Vector2i(signf(motion.x), 0) if absf(motion.x) > absf(motion.y) else Vector2i(0, signf(motion.y))
+		else:
+			last_seen_cell = partner.last_seen_cell
+			seen_direction = partner.seen_direction
+		return
+	if state != State.CHASE:
+		return
+	if memory_left > 0.0:
+		memory_left = maxf(0.0, memory_left - delta)
+		if memory_left > 0.0 and (has_waypoint or _world_to_cell(global_position) != last_seen_cell):
+			return
+		memory_left = 0.0
+		search_left = settings.rat_search_seconds
+		search_route = [last_seen_cell]
+		search_goal = _search_destination()
+		plan_delay = 0.0
+	else:
+		search_left -= delta
+		if search_left > 0.0 and not has_waypoint and _world_to_cell(global_position) == search_goal:
+			search_goal = _search_destination()
+			plan_delay = 0.0
+	if search_left <= 0.0:
+		_start_local_patrol()
+		state = State.PATROL
+		has_chase_goal = false
+		plan_delay = 0.0
+
+
+func _open_cell(cell: Vector2i) -> bool:
+	return terrain.navigation_grid.is_in_boundsv(cell) and not terrain.navigation_grid.is_point_solid(cell)
+
+
+func _search_destination() -> Vector2i:
+	# Follow the observed heading, then try another branch at a visited junction.
+	var origin: Vector2i = search_route.back()
+	var heading: Vector2i = seen_direction
+	if search_route.size() > 1:
+		heading = origin - search_route[-2]
+		if heading.length_squared() != 1:
+			heading = Vector2i.ZERO
+	for index in range(search_route.size() - 1, -1, -1):
+		var junction: Vector2i = search_route[index]
+		for direction: Vector2i in [heading, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var cell: Vector2i = junction + direction
+			if not _open_cell(cell) or search_route.has(cell) or cell == departure_cell:
+				continue
+			if squad.goal_taken(self, cell):
+				continue
+			search_route.append(cell)
+			return cell
+	return last_seen_cell
+
+
+func _start_local_patrol() -> void:
+	# A sealed-off partner may have reported an unreachable sighting.
+	var here: Vector2i = _world_to_cell(global_position)
+	home_cell = here
+	patrol_cell = here
+	going_home = false
+	for cell in search_route:
+		var route: Array[Vector2i] = terrain.open_path(here, cell)
+		if route.size() > 1 and route.size() <= 8:
+			patrol_cell = cell
+			return
+	for direction: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		if _open_cell(here + direction):
+			patrol_cell = here + direction
+			return
 
 
 func _choose_waypoint() -> void:
@@ -248,41 +331,59 @@ func _reserve_waypoint(from_cell: Vector2i, to_cell: Vector2i) -> void:
 
 func _chase_path(current_cell: Vector2i, occupied: Array[Vector2i]) -> Array[Vector2i]:
 	has_chase_goal = false
-	var player_cell: Vector2i = last_seen_cell
-	var directions: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
-	var candidates: Array[Vector2i] = []
-	if tactic == Tactic.DIRECT:
-		candidates.append(player_cell)
-	else:
-		var partner_cell: Vector2i = _world_to_cell(partner.global_position) if partner != null else current_cell
-		var relative: Vector2i = partner_cell - player_cell
-		var away: Vector2i = Vector2i(-signi(relative.x), 0) if absi(relative.x) >= absi(relative.y) else Vector2i(0, -signi(relative.y))
+	var target: Vector2i = search_goal if search_left > 0.0 else last_seen_cell
+	var best: Array[Vector2i] = []
+	if tactic == Tactic.FLANK and is_instance_valid(partner) and partner.state == State.CHASE and (sees_joe or partner.sees_joe):
+		best = _intercept_path(current_cell, occupied)
+	if best.is_empty():
+		best = _target_path(current_cell, target, occupied)
+	# If another rat owns the target, approach the nearest free adjacent cell.
+	if best.is_empty():
+		for direction: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var option: Array[Vector2i] = _target_path(current_cell, target + direction, occupied)
+			if not option.is_empty() and (best.is_empty() or option.size() < best.size()):
+				best = option
+	if not best.is_empty():
+		chase_goal = best.back()
+		has_chase_goal = true
+	return best
+
+
+func _target_path(origin: Vector2i, target: Vector2i, occupied: Array[Vector2i]) -> Array[Vector2i]:
+	if not _open_cell(target) or occupied.has(target) or squad.goal_taken(self, target):
+		return []
+	return terrain.open_path_avoiding(origin, target, occupied)
+
+
+func _intercept_path(origin: Vector2i, occupied: Array[Vector2i]) -> Array[Vector2i]:
+	var avoided: Array[Vector2i] = occupied.duplicate()
+	avoided.append(last_seen_cell)
+	if seen_direction == Vector2i.ZERO:
+		# A stationary miner can be surrounded, but avoid long detours.
+		var offset: Vector2i = last_seen_cell - _world_to_cell(partner.global_position)
+		var away: Vector2i = Vector2i(signi(offset.x), 0) if absi(offset.x) >= absi(offset.y) else Vector2i(0, signi(offset.y))
 		if away == Vector2i.ZERO:
 			away = Vector2i.LEFT
-		var side: Vector2i = Vector2i(-away.y, away.x)
-		candidates.append_array([player_cell + away, player_cell + side, player_cell - side, player_cell + away * 2])
-	for radius in [1, 2]:
-		for offset in range(4):
-			var direction: Vector2i = directions[(agent_index + offset) % 4]
-			var candidate: Vector2i = player_cell + direction * radius
-			if not candidates.has(candidate):
-				candidates.append(candidate)
-	if tactic == Tactic.FLANK:
-		candidates.append(player_cell)
-	for candidate in candidates:
-		if not terrain.navigation_grid.is_in_boundsv(candidate) or terrain.navigation_grid.is_point_solid(candidate) or occupied.has(candidate) or squad.goal_taken(self, candidate):
-			continue
-		var avoided: Array[Vector2i] = occupied.duplicate()
-		if tactic == Tactic.FLANK and candidate != player_cell and current_cell != player_cell:
-			avoided.append(player_cell)
-		var candidate_path: Array[Vector2i] = terrain.open_path_avoiding(current_cell, candidate, avoided)
-		if not candidate_path.is_empty():
-			if candidate == current_cell and current_cell.distance_to(player_cell) > 2.0:
-				continue
-			chase_goal = candidate
-			has_chase_goal = true
-			return candidate_path
-	return []
+		var far_side: Array[Vector2i] = _target_path(origin, last_seen_cell + away, avoided)
+		if far_side.size() <= 5:
+			return far_side
+		return []
+	var best: Array[Vector2i] = []
+	var best_time: float = INF
+	var side: Vector2i = Vector2i(-seen_direction.y, seen_direction.x)
+	for steps in range(1, 6):
+		var cell: Vector2i = last_seen_cell + seen_direction * steps
+		if not _open_cell(cell):
+			break
+		var option: Array[Vector2i] = _target_path(origin, cell, avoided)
+		if not option.is_empty():
+			var arrival: float = (option.size() - 1) / settings.rat_chase_speed_tiles_per_second
+			if arrival <= steps / settings.player_speed_tiles_per_second and arrival < best_time:
+				best_time = arrival
+				best = option
+		if _open_cell(cell + side) or _open_cell(cell - side):
+			break
+	return best
 
 
 func _yield_to_others() -> void:
@@ -290,6 +391,8 @@ func _yield_to_others() -> void:
 	plan_delay = 0.0
 	has_chase_goal = false
 	var was_chasing: bool = state == State.CHASE
+	if was_chasing:
+		_start_local_patrol()
 	state = State.YIELD
 	yield_seconds = 0.5
 	# A blocked patrol waits for its route to clear instead of leaving its beat.

@@ -3,8 +3,48 @@
 [ext_resource type="Script" path="res://scripts/cave_level.gd" id="1_script"]
 
 [resource]
+resource_name = "The First Dig"
 script = ExtResource("1_script")
-layout = PackedStringArray("################", "#..............#", "#..DDD..DDD....#", "#..D......D....#", "#..DDD..DDD....#", "#..............#", "#..............#", "#..............#", "#....DDDD......#", "#....D.........#", "#..............#", "################")
-spawn_cell = Vector2i(7, 6)
-key_cell = Vector2i(13, 9)
-exit_cell = Vector2i(13, 2)
+layout = PackedStringArray(
+"###################################",
+"###################################",
+"##.....DD##DD..#######DDDDD.DDDD###",
+"##.....DDDDDD...DD###..DD...D...###",
+"##.....DDDDDD...DD###DDDDDDDDDDD###",
+"###..########DDD.D####DDDDD#DDDD###",
+"############DDDD#D###DDDD###DDDD###",
+"##############DD#####DD.####DDD.###",
+"##############DD#####...####DD#####",
+"###...####...#D....DD..D####..#..##",
+"###...DDDD...DD...DDD...DDDDD....##",
+"###...DDDDD..DD...DDDD.DDDDDD....##",
+"###DD#######D###############D...###",
+"###...D#####D#############DDDDDD###",
+"###.DDD#####D#############DDDD#D###",
+"###DD#######D#############DDDD#DD##",
+"###DDDD####..##########DD#DDDD#DD##",
+"##DD.D#DDD##.##DDD##D..DDD#DDDDDD##",
+"##D...DDDD##.#DDDDDDD..DDDD.D...D##",
+"##D..DDDDD....DDDDDDD.DDDDDDD...D##",
+"##D...DDDD.....DDDDDD..DDDDD..D####",
+"##DDDDDDDD#...####DDDDD##DDDDDDD###",
+"###################################",
+"###################################"
+)
+spawn_cell = Vector2i(3, 3)
+key_cell = Vector2i(11, 16)
+exit_cell = Vector2i(5, 3)
+timber_cells = Array[Vector2i]([Vector2i(10, 9), Vector2i(10, 19)])
+root_cells = Array[Vector2i]([Vector2i(2, 2), Vector2i(4, 2), Vector2i(6, 2), Vector2i(13, 2), Vector2i(27, 2), Vector2i(4, 9), Vector2i(17, 9), Vector2i(32, 9), Vector2i(21, 17)])
+
+; Map legend (one character per cell)
+; # = solid rock, cannot be drilled
+; D = drillable dirt
+; . = open tunnel
+;
+; Vector2i(x, y) counts from (0, 0) in the top-left corner.
+; X increases to the right (0-34). Y increases downwards (0-23).
+; Replace characters in place. Keep all rows 35 cells wide and the outer rim solid (#).
+; Place spawn_cell (Joe), key_cell (key) and exit_cell (door) on separate reachable dots.
+; timber_cells = left ends of two-cell beams. Keep both cells open with rock directly above.
+; root_cells = open cells where roots are drawn.

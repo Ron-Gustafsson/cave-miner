@@ -8,7 +8,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var game: CaveGameplay = load("res://scenes/gameplay.tscn").instantiate()
 	root.add_child(game)
-	game._load_level(1)
+	game._setup_level(1, preload("res://tests/fixtures/mechanics.tres"))
 	var rat: CaveRat = game.get_node("Rats").get_child(0)
 	rat.set_physics_process(false)
 	var joe: CharacterBody2D = game.get_node("MinerJoe")
@@ -20,6 +20,13 @@ func _run() -> void:
 		await physics_frame
 	if rat.visible:
 		push_error("A dirt wall must conceal a rat inside the beam.")
+		quit(1)
+		return
+	# Rebuilding a whole physics quadrant can briefly remove unrelated walls.
+	terrain.remove_dirt(Vector2i(3, 2))
+	game._update_visibility()
+	if rat.visible or rat._can_see_player():
+		push_error("Drilling elsewhere must preserve cover in the same physics frame.")
 		quit(1)
 		return
 	terrain.remove_dirt(Vector2i(4, 5))

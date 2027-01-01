@@ -15,11 +15,11 @@ func _run() -> void:
 	if pickups.get_child_count() != 0:
 		_fail("Level one must not spawn extra dynamite.")
 		return
-	gameplay._load_level(1)
+	var level: CaveLevel = preload("res://tests/fixtures/mechanics.tres")
+	gameplay._setup_level(1, level)
 	gameplay.invulnerable_seconds = 1000.0
-	var level: CaveLevel = load("res://resources/level_02.tres")
 	if not level.is_valid() or level.dynamite_cells.size() != 3 or pickups.get_child_count() != 3 or gameplay.dynamite_count != 5:
-		_fail("Level two must contain three distinct pickups and start with five charges.")
+		_fail("The test arena must contain three distinct pickups and start with five charges.")
 		return
 	var animated_items: Array[Area2D] = [gameplay.get_node("Key"), gameplay.get_node("Hearts").get_child(0), pickups.get_child(0)]
 	for item in animated_items:
@@ -64,6 +64,17 @@ func _run() -> void:
 		if gameplay.dynamite_count != expected_count:
 			_fail("A collected pickup must not be counted twice.")
 			return
+	gameplay._load_level(1)
+	var mine: CaveLevel = CaveLevelCatalog.level(1)
+	if mine.dynamite_cells.is_empty() or pickups.get_child_count() != mine.dynamite_cells.size():
+		_fail("Level two must spawn its extra dynamite.")
+		return
+	joe.position = terrain.map_to_local(mine.dynamite_cells[0])
+	for frame in range(3):
+		await physics_frame
+	if gameplay.dynamite_count != 6 or pickups.get_child_count() != mine.dynamite_cells.size() - 1:
+		_fail("The first extra charge in level two must increase the inventory to six.")
+		return
 	for hit in range(3):
 		gameplay.invulnerable_seconds = 0.0
 		gameplay.take_damage()
@@ -71,8 +82,8 @@ func _run() -> void:
 		_fail("Game Over must open before retrying the pickups.")
 		return
 	gameplay.pause_menu.get_node("Center/Content/Play").pressed.emit()
-	if paused or gameplay.level_index != 1 or gameplay.dynamite_count != 5 or pickups.get_child_count() != 3:
-		_fail("Retrying the level must restore its three pickups and initial inventory.")
+	if paused or gameplay.level_index != 1 or gameplay.dynamite_count != 5 or pickups.get_child_count() != mine.dynamite_cells.size():
+		_fail("Retrying the level must restore its pickups and initial inventory.")
 		return
 	gameplay.get_node("PickupSound").stop()
 	gameplay.get_node("PickupSound").stream = null

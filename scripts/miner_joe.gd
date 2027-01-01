@@ -113,6 +113,8 @@ func show_damage(seconds: float, source: Vector2 = Vector2.INF) -> void:
 
 func reset_health_state() -> void:
 	stop_heartbeat()
+	facing = Vector2.RIGHT
+	headlamp.rotation = 0.0
 	is_dead = false
 	damage_flash_seconds = 0.0
 	hit_seconds = 0.0

@@ -7,16 +7,26 @@ signal tile_removed(cell: Vector2i)
 
 var drill_progress: Dictionary[Vector2i, float] = {}
 var navigation_grid: AStarGrid2D = AStarGrid2D.new()
+var supported_ceilings: Array[Vector2i] = []
+var wet_cave: bool = false
 
 
 func _ready() -> void:
 	_build_tileset()
+	$Depth.texture = $DepthCache.get_texture()
+	$Surfaces.draw.connect($SurfaceCache/Atlas.draw_surfaces.bind(self, $Surfaces))
 	$Cracks.draw.connect(_draw_cracks)
 
 
-func load_layout(layout: PackedStringArray) -> void:
+func load_level(level: CaveLevel) -> void:
+	var layout: PackedStringArray = level.layout
+	wet_cave = level.wet_cave
 	clear()
 	drill_progress.clear()
+	supported_ceilings.clear()
+	for anchor in level.timber_cells:
+		supported_ceilings.append(anchor + Vector2i.UP)
+		supported_ceilings.append(anchor + Vector2i.UP + Vector2i.RIGHT)
 	navigation_grid.region = Rect2i(Vector2i.ZERO, Vector2i(layout[0].length(), layout.size()))
 	navigation_grid.cell_size = Vector2(settings.tile_size, settings.tile_size)
 	navigation_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
@@ -32,7 +42,10 @@ func load_layout(layout: PackedStringArray) -> void:
 					set_cell(cell, 0, Vector2i(1, 0))
 					navigation_grid.set_point_solid(cell)
 	update_internals()
-	$Depth.queue_redraw()
+	$DepthCache.size = navigation_grid.region.size * settings.tile_size
+	$DepthCache/Backdrop.level = level
+	$DepthCache/Backdrop.queue_redraw()
+	$DepthCache.render_target_update_mode = SubViewport.UPDATE_ONCE
 	$Surfaces.queue_redraw()
 	$Cracks.queue_redraw()
 

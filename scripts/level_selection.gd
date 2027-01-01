@@ -12,13 +12,15 @@ func _ready() -> void:
 	for index in range(CaveLevelCatalog.count()):
 		var button: Button = Button.new()
 		button.name = "Level%d" % (index + 1)
+		button.text = "Level %d" % (index + 1)
+		var title: String = CaveLevelCatalog.level(index).resource_name
+		if not title.is_empty():
+			button.text += " · " + title
 		if index > progress.unlocked_index:
-			button.text = "Level %d - Locked" % (index + 1)
+			button.text += " - Locked"
 			button.disabled = true
 		elif progress.completed_indices.has(index):
-			button.text = "Level %d - Completed" % (index + 1)
-		else:
-			button.text = "Level %d" % (index + 1)
+			button.text += " - Completed"
 		button.pressed.connect(_on_level_pressed.bind(index))
 		$Center/Content/Levels.add_child(button)
 

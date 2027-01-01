@@ -8,7 +8,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var game: CaveGameplay = load("res://scenes/gameplay.tscn").instantiate()
 	root.add_child(game)
-	game._load_level(1)
+	game._setup_level(1, preload("res://tests/fixtures/mechanics.tres"))
 	var joe: CharacterBody2D = game.get_node("MinerJoe")
 	var pulse: AudioStreamPlayer = joe.get_node("Heartbeat")
 	var squad: RatSquad = game.get_node("Rats")

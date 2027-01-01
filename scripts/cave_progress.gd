@@ -36,10 +36,13 @@ func load_progress() -> bool:
 		if not _is_whole_number(value) or int(value) != restored.size() + 1:
 			return false
 		restored.append(int(value) - 1)
-	if int(unlocked) != mini(restored.size() + 1, CaveLevelCatalog.count()):
+	# Earlier builds capped the unlocked level at the last available mine.
+	var next_level: int = mini(restored.size() + 1, CaveLevelCatalog.count())
+	var previous_cap: bool = restored.size() >= 2 and int(unlocked) == restored.size()
+	if int(unlocked) != next_level and not previous_cap:
 		return false
 	completed_indices = restored
-	unlocked_index = int(unlocked) - 1
+	unlocked_index = next_level - 1
 	return true
 
 

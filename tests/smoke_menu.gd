@@ -33,7 +33,7 @@ func _run() -> void:
 	var joe: CharacterBody2D = gameplay.get_node("MinerJoe")
 	var terrain: CaveTerrain = gameplay.get_node("Terrain")
 	var joystick: MinerJoystick = gameplay.get_node("HUD/Root/VirtualJoystick")
-	var dirt_cell: Vector2i = Vector2i(3, 2)
+	var dirt_cell: Vector2i = Vector2i(7, 3)
 	terrain.advance_drilling(dirt_cell, 0.1)
 	joystick.active_touch_index = 2
 	joystick.direction = Vector2.RIGHT
@@ -83,7 +83,12 @@ func _run() -> void:
 		return
 	var active_gameplay: Node2D = current_scene
 	active_gameplay._load_level(1)
+	var mine: CaveLevel = CaveLevelCatalog.level(1)
+	dirt_cell = Vector2i(6, 3)
 	terrain.advance_drilling(dirt_cell, 0.1)
+	if not terrain.drill_progress.has(dirt_cell):
+		_fail("Restart must be tested with a partially drilled tile.")
+		return
 	active_gameplay.lives = 2
 	active_gameplay.place_dynamite()
 	active_gameplay._on_key_body_entered(active_gameplay.get_node("MinerJoe"))
@@ -93,7 +98,7 @@ func _run() -> void:
 	if paused or current_scene != active_gameplay or active_gameplay.level_index != 1 or active_gameplay.lives != 3 or active_gameplay.dynamite_count != 5 or active_gameplay.has_key or terrain.drill_progress.has(dirt_cell):
 		_fail("Restart Level must reset the current level, lives, inventory, key and drilling.")
 		return
-	if active_gameplay.get_node("DynamitePickups").get_child_count() != 3 or active_gameplay.get_node("Rats").get_child_count() != 2 or active_gameplay.pause_menu != null:
+	if active_gameplay.get_node("DynamitePickups").get_child_count() != mine.dynamite_cells.size() or active_gameplay.get_node("Rats").get_child_count() != mine.rat_cells.size() or active_gameplay.pause_menu != null:
 		_fail("Restart Level must restore its items and rats and close the pause menu.")
 		return
 	active_gameplay.get_node("PickupSound").stop()

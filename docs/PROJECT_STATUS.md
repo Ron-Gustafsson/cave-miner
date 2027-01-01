@@ -1,4 +1,28 @@
-# Cave Miner - tilanne 28.12.2026
+# Cave Miner - tilanne 31.12.2026
+
+- Vaihe 4.3. [Kenttä 4](../resources/level_04.tres) **Trapped Below** noudattaa [hyväksyttyä karttaa](maps/level_04_map.png). Ensimmäisen rottaparin voi ohittaa poraamalla tai kiertämällä. Avainkuilussa Joe voi valmistella pakoseinän ennen toisen parin kohtaamista. Kolme kenttää läpäissyt tallenne avaa kentän 4.
+- Kosteassa luolassa on tiheämmät tippukivet ja useammin kuuluvia vesipisaroita. Risteyksessä (19, 34) kamera siirtyy yhden ruudun kuiluun päin, jotta avain mahtuu kuvaan otsalampun valossa.
+- Godot 4.7.2 läpäisi kaikki 16 testiä. Seitsemässä automaattiajossa molemmat jahdit käynnistyivät ja Joe selvisi yhdellä aloituselämällä ilman osumia tai dynamiittia (162–172 s simuloitua peliaikaa). Lisäksi tarkistettiin tauko, Restart Level, Retry sekä pelikuvat aloituksesta ja avainkuilusta.
+
+- Vaihe 4.3. [Kentän 2](../resources/level_02.tres) **Something in the Dark** ensimmäinen jahti jäi Ronin pelitestissä lyhyeksi. [Luonnoksen 02B](maps/level_02_map_v2_revised.png) jälkeen avain siirrettiin oikealle ruutuun (36, 16) ja alareunaan avattiin yhteys paluukäytävään. Ensimmäisen jahdin pakoseinä (25, 16) ja kiertotie säilyivät.
+- Rotat tutkivat useita ruutuja ja palaavat tarvittaessa aiempaan risteykseen. Ne jäävät partioimaan etsintäalueelle. Uusi näköhavainto tyhjentää edellisen etsintäreitin.
+- Godot 4.7.2 läpäisi kaikki 16 testiä. Kentän 2 kahdeksassa automaattiajossa sama rotta aloitti toisen jahdin avaimen haun jälkeen. Kaikki läpäisyt onnistuivat yhdellä aloituselämällä ilman dynamiittia (64–72 s simuloitua peliaikaa). Kentän 3 seitsemän testireittiä läpäistiin.
+
+- Vaihe 4.3. Ronin ensimmäisessä kentän 3 pelitestissä vähäisempi poraaminen ja pakotien avaaminen jahdin aikana toimivat erityisen hyvin. Jatkossa tärkeät tilanteet yhdistävät reittejä ja pelaaja valitsee ratkaisun. [Kenttäsuunnitelma](LEVEL_DESIGN.md) ja [pakoreitin mitoitus](MAP_DESIGN.md) on päivitetty.
+- Rotta seuraa viimeistä havaintoa ja etsii Joeta lähikäytävistä. Kiertäjä arvioi, ehtiikö se Joen eteen. Näköyhteyden menetettyään pari ei saa uutta sijaintia ilman havaintoa. [Pelitestin lähtöarvot](GAME_DESIGN.md) ovat käytössä kentissä 2 ja 3. Kartat säilyivät ennallaan.
+- Godot 4.7.2 läpäisi 16 testiä. Neljä kentän 2 ja seitsemän kentän 3 reittiä ajettiin vanhalla tekoälyllä ja uudella kahdella nopeudella. Kentän 3 yläreitillä suoran rotan jahti ja etsintä kestivät yhteensä 3,22 s, 4,85 s (2 ruutua/s) ja 8,60 s (2,3 ruutua/s). Testireittien osumamäärät säilyivät. Dynamiitin oma vahinko testataan erillään rotan aiheuttamasta tilapäisestä suojasta.
+
+- Vaihe 4.3. [Kenttä 3](../resources/level_03.tres) **The Wrong Turn** on toteutettu hyväksytyn [karttaluonnoksen 01](maps/level_03_map.png) mukaan. Yläreitti jättää sivustalta kiertävän rotan pesään. Oikotien avaaminen voi päästää sen paluukäytävään suoran jahtaajan pariksi.
+- Jos molemmat aiemmat kentät on läpäisty vanhassa tallennuksessa, kenttä 3 avautuu automaattisesti. Kenttävalinta, siirtymät, tauko, uudelleenaloitus ja Retry tarkistettiin Godotissa.
+- Kaikki 16 testiä läpäistiin Godotissa 4.7.2. Lisäksi seitsemän automaattista läpipeluuta onnistui ilman dynamiittia (46–68 s simuloitua peliaikaa). Yläreitti onnistui yhdellä elämällä ilman osumia. Suoraan molempien rottien ohi juostessa Joe menetti kaksi elämää.
+
+- Kentän 2 aiempi versio perustui [karttaluonnokseen 01](maps/level_02_map.png).
+- Godot 4.7.2 läpäisi kaikki 16 testiä. Erillisessä automaattiajossa Joe pääsi ovelle käyttämättä dynamiittia. Suora reitti kesti 69 s (yksi osuma), pilarin kierto 72 s, alakierto 86 s ja alakierto lisäpanoksen kautta 91 s (ei osumia). Alakierto onnistui yhdellä elämällä. Ajat ovat simuloitua peliaikaa. Aloitus, yläkäytävä, kohtaaminen, avain ja ovi tarkistettiin 1280 × 720 -kuvissa.
+- Poraus päivittää maaston törmäykset ruutu kerrallaan. Näin ehjä seinä säilyttää näkösuojan myös poraushetkellä. Aiempi koekenttä säilyy vain [mekaniikkatesteissä](../tests/fixtures/mechanics.tres).
+
+- Kenttä 1 **The First Dig** pohjautuu [karttaluonnokseen 02](maps/level_01_map_v2.png). Kartalla on 35 × 24 ruutua, juuria ja kaksi tukipuukehikkoa. Kenttävalinta näyttää nimen, kamera rajautuu kentän kokoon ja pelin opastetekstit on poistettu.
+- Nykyisessä kartassa avain on yhden ruudun kuilusta vasemmalle ja näkyy kohdalla lähivalossa. Molemmat tukikehikot ovat kuilun vasemmalla puolella kiinteän katon alla. Pylväät ulottuvat kallioon myös saven poistamisen jälkeen. Porattavan maan määrä ja porausaika (0,4 s/ruutu) säilyivät.
+- Godot 4.7.2 läpäisi kaikki 16 testiä. Erillisessä automaattiajossa Joe pääsi toiseen kenttään ilman dynamiittia neljää reittiä. Pääreitti kesti noin 61 s, oikean puolen oikaisu 49 s, varhainen oikaisu 26 s ja avaimen ohitus sekä paluu lukitulta ovelta 89 s. Ajat ovat simuloitua peliaikaa. Näkyvyys ja tukipuut tarkistettiin 1280 × 720 -kuvassa ennen poraamista ja sen jälkeen. Peli piirtää taustan ja maaston pintakuviot välimuistiin. Testissä porauksen aiheuttamat pitkät nykäykset poistuivat.
 
 - Vaihe 4.2 toteutettu. Ron vahvisti tietokoneella testaamiensa asetusten toimivan. Vibration- ja Camera Shake -kytkimet näyttävät nyt tilan tekstillä, värillä ja asennolla. Koko rivi on painettavissa. Ulkoasu tarkistettiin 1280 × 720 -koossa ja testit `smoke_settings.gd` ja `smoke_menu.gd` läpäistiin. Värinä ja Android-viennin värinäoikeus tarkistetaan vaiheessa 5.
 - Settings avautuu pää- ja taukovalikosta. Kolme ääniväylää säilyttävät hyväksytyn äänitasapainon oletusarvoilla. Asetukset tallentuvat versioituun `user://settings.json`-tiedostoon erillään etenemisestä. Vaiheen 4.2 alkuperäisessä testiajossa kaikki 16 testiä läpäistiin.
@@ -69,7 +93,9 @@
 
 ## Kesken ja seuraavaksi
 
-- Vaihe 4.3: suunnittele ja toteuta kentät 3–10 yksitellen, hio samalla kenttiä 1–2; kymmenennen jälkeen Game Complete. Ennen kolmannen kentän lisäämistä varmista, että nykyinen kahden kentän tallenne säilyttää avatut ja läpäistyt kentät luettelon kasvaessa. Vaihe 4.4: säädä vaikeustaso, korjaa virheet ja pelaa kaikki kymmenen kenttää läpi tietokoneella.
+- Ronin pelitestissä arvioitavana kentän 2 avaimen löydettävyys, toisen kohtaamisen ajoitus ja mahdollisuus harhauttaa rotta. Kentässä 3 arvioi myös kiertävän rotan toimintaa.
+- Kentän 4 pelitestissä arvioi sydämen hakemisen riski, pakoseinän porausaika ja avainkuilun näkyvyys. Seuraava suunniteltava kenttä on 5 **The Rat King**. Kentän 10 jälkeen avautuu Game Complete.
+- Vaihe 4.4 kattaa vaikeustason säädön, virhekorjaukset ja koko pelin läpipeluuta koskevat testit tietokoneella.
 - Vaihe 5: vasta toimivan PC-version jälkeen Android-vienti, APK, testi omalla puhelimella sekä README:n ja portfolioesittelyn viimeistely.
 
 ## Esteet ja testit

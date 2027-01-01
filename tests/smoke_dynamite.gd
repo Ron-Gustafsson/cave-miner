@@ -1,5 +1,7 @@
 extends SceneTree
 
+const ARENA: CaveLevel = preload("res://tests/fixtures/mechanics.tres")
+
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -31,7 +33,7 @@ func _run() -> void:
 	if dynamites.get_child_count() != 5:
 		_fail("Place must not create free dynamite.")
 		return
-	gameplay._load_level(1)
+	gameplay._setup_level(1, ARENA)
 	if gameplay.dynamite_count != 5 or dynamites.get_child_count() != 0:
 		_fail("A new level must restore five charges and remove old ones.")
 		return
@@ -44,13 +46,13 @@ func _run() -> void:
 	if thrown.position.y < terrain.map_to_local(Vector2i(8, 4)).y - 32.0 or thrown.flight_seconds > 0.0:
 		_fail("A thrown charge must stop at Rock instead of crossing it.")
 		return
-	gameplay._load_level(1)
+	gameplay._setup_level(1, ARENA)
 	var rat: CaveRat = gameplay.get_node("Rats").get_child(0)
 	gameplay.detonate_dynamite(rat.global_position)
 	if rat.state != CaveRat.State.DEAD:
 		_fail("A blast must kill a rat within range.")
 		return
-	gameplay._load_level(1)
+	gameplay._setup_level(1, ARENA)
 	rat = gameplay.get_node("Rats").get_child(0)
 	rat.position = terrain.map_to_local(Vector2i(8, 2))
 	var blocked_center: Vector2 = terrain.map_to_local(Vector2i(8, 4)) + Vector2(0, -25)
@@ -61,7 +63,10 @@ func _run() -> void:
 	if rat.state == CaveRat.State.DEAD or not terrain.is_rock(Vector2i(8, 3)):
 		_fail("Rock must block blast damage and remain intact.")
 		return
-	gameplay._load_level(1)
+	gameplay._setup_level(1, ARENA)
+	# Keep rat contact from granting immunity before the self-damage check.
+	for enemy: CaveRat in gameplay.get_node("Rats").get_children():
+		enemy.set_physics_process(false)
 	joe.position = terrain.map_to_local(Vector2i(11, 4))
 	if not terrain.is_dirt(Vector2i(11, 5)):
 		_fail("The target Dirt tile must exist before the test.")
@@ -82,6 +87,9 @@ func _run() -> void:
 		_fail("Pausing must stop the dynamite timer.")
 		return
 	gameplay.pause_menu.get_node("Center/Content/Continue").pressed.emit()
+	if gameplay.lives != 3 or gameplay.invulnerable_seconds > 0.0:
+		_fail("Joe must be vulnerable before the blast.")
+		return
 	for frame in range(100):
 		await physics_frame
 	if not placed.exploded or not placed.get_node("ExplosionLight").enabled or terrain.is_dirt(Vector2i(11, 5)) or terrain.navigation_grid.is_point_solid(Vector2i(11, 5)) or gameplay.lives != 2 or not gameplay.get_node("DamageSound").playing:

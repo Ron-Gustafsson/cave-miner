@@ -24,14 +24,16 @@ var chase_heard: bool = false
 var danger_gain: float = 1.0
 var drill_gain: float = 1.0
 var clip_db: float = 0.0
+var drop_interval: Vector2 = INTERVALS[Sound.DROP]
 
 
 func _ready() -> void:
 	finished.connect(_rest)
 
 
-func reset() -> void:
+func reset(wet_cave: bool = false) -> void:
 	stop()
+	drop_interval = Vector2(3.0, 8.0) if wet_cave else INTERVALS[Sound.DROP]
 	step_hold = 0.0
 	chase_heard = false
 	danger_gain = 1.0
@@ -90,7 +92,7 @@ func update_mix(delta: float, drilling: bool, chase_in_range: bool) -> void:
 			next = sound
 	if not playing and quiet_left <= 0.0 and due[next] <= 0.0:
 		_play_sound(next)
-		_schedule(next, INTERVALS[next])
+		_schedule(next, drop_interval if next == Sound.DROP else INTERVALS[next])
 
 
 func _apply_gain() -> void:

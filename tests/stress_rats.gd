@@ -17,7 +17,7 @@ func _run() -> void:
 	for case_data in CASES:
 		var gameplay: Node2D = load("res://scenes/gameplay.tscn").instantiate()
 		root.add_child(gameplay)
-		gameplay._load_level(1)
+		gameplay._setup_level(1, preload("res://tests/fixtures/mechanics.tres"))
 		# Keep the target alive while isolating long pursuit and crowd behavior.
 		gameplay.invulnerable_seconds = 1000.0
 		var terrain: CaveTerrain = gameplay.get_node("Terrain")
