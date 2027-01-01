@@ -17,7 +17,7 @@ func _run() -> void:
 	for case_data in CASES:
 		var gameplay: Node2D = load("res://scenes/gameplay.tscn").instantiate()
 		root.add_child(gameplay)
-		gameplay._load_level(1)
+		gameplay._setup_level(1, preload("res://tests/fixtures/mechanics.tres"))
 		# Keep the target alive while isolating long pursuit and crowd behavior.
 		gameplay.invulnerable_seconds = 1000.0
 		var terrain: CaveTerrain = gameplay.get_node("Terrain")
@@ -84,6 +84,8 @@ func _run() -> void:
 			return
 		print("PASS: ", case_data["name"], " min separation=", snappedf(minimum_separation, 0.1), " movement=", snappedf(progress, 0.1))
 		gameplay.free()
+	# Let the audio mixer release the last pack's active streams before shutdown.
+	await create_timer(0.35).timeout
 	quit()
 
 

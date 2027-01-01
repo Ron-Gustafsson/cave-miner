@@ -15,9 +15,9 @@ func _run() -> void:
 	if rats.get_child_count() != 0:
 		_fail("The first level must not have enemies.")
 		return
-	gameplay._load_level(1)
+	gameplay._setup_level(1, preload("res://tests/fixtures/mechanics.tres"))
 	if rats.get_child_count() != 2:
-		_fail("The second level must spawn two Cave Rats.")
+		_fail("The test arena must spawn two rats.")
 		return
 	var rat: CaveRat = rats.get_child(0)
 	var second_rat: CaveRat = rats.get_child(1)
@@ -34,7 +34,7 @@ func _run() -> void:
 	if not terrain.navigation_grid.is_point_solid(blocked_cell) or old_path.has(blocked_cell):
 		_fail("Rats must treat Dirt as blocked.")
 		return
-	terrain.advance_drilling(blocked_cell, 0.4)
+	terrain.advance_drilling(blocked_cell, terrain.settings.drill_duration_seconds)
 	var new_path: Array[Vector2i] = terrain.open_path(start_cell, end_cell)
 	if terrain.navigation_grid.is_point_solid(blocked_cell) or not new_path.has(blocked_cell) or new_path.size() >= old_path.size():
 		_fail("Drilling must open a shorter route for the rats immediately.")
@@ -98,6 +98,55 @@ func _run() -> void:
 		return
 	if rat.position.distance_to(joe.position) > 25.0 or second_rat.position.distance_to(terrain.map_to_local(Vector2i(9, 9))) > 25.0:
 		_fail("Both pursuit tactics must make progress toward their different targets.")
+		return
+	joe.position = terrain.map_to_local(Vector2i(2, 2))
+	for frame in range(80):
+		await physics_frame
+		if rat.last_seen_cell != Vector2i(10, 9) or second_rat.last_seen_cell != Vector2i(10, 9):
+			_fail("A partner must not relay Joe's hidden position.")
+			return
+	if rat.state != CaveRat.State.CHASE or rat.search_left <= 0.0:
+		_fail("The rat must search locally after reaching the last sighting.")
+		return
+	for frame in range(245):
+		await physics_frame
+	if rat.state == CaveRat.State.CHASE or second_rat.state == CaveRat.State.CHASE:
+		_fail("Rats must eventually abandon a lost trail.")
+		return
+	gameplay._load_level(1)
+	rat = rats.get_child(0)
+	rat.position = terrain.map_to_local(Vector2i(25, 19))
+	rat.state = CaveRat.State.CHASE
+	rat.last_seen_cell = Vector2i(25, 19)
+	rat.seen_direction = Vector2i.DOWN
+	rat.memory_left = rat.settings.rat_memory_seconds
+	for frame in range(ceili(rat.settings.rat_search_seconds * Engine.physics_ticks_per_second) + 10):
+		await physics_frame
+	if rat.search_route.size() < 5 or rat.home_cell == Vector2i(29, 11) or rat.patrol_cell == rat.home_cell:
+		_fail("The rat must explore beyond three cells and patrol the lost trail.")
+		return
+	joe.position = terrain.map_to_local(Vector2i(28, 22))
+	for frame in range(180):
+		await physics_frame
+		if rat.state == CaveRat.State.CHASE:
+			break
+	if rat.state != CaveRat.State.CHASE or not rat.search_route.is_empty():
+		_fail("The same rat must be able to spot Joe again on the return route.")
+		return
+	gameplay._load_level(2)
+	rat = rats.get_child(0)
+	second_rat = rats.get_child(1)
+	rat.state = CaveRat.State.CHASE
+	second_rat.sees_joe = true
+	second_rat.last_seen_cell = Vector2i(21, 14)
+	second_rat.seen_direction = Vector2i.RIGHT
+	var intercept: Array[Vector2i] = second_rat._chase_path(Vector2i(24, 13), [])
+	if intercept.is_empty() or intercept.back() != Vector2i(24, 14):
+		_fail("The flanker must cut off a reachable junction ahead of Joe.")
+		return
+	var follow: Array[Vector2i] = second_rat._chase_path(Vector2i(19, 14), [])
+	if follow.is_empty() or follow.back() != second_rat.last_seen_cell:
+		_fail("A late flanker must follow instead of taking a losing detour.")
 		return
 	gameplay.queue_free()
 	for frame in range(20):

@@ -27,8 +27,8 @@ func _run() -> void:
 		_fail("A second save must replace the first without failing.")
 		return
 	var fully_completed: CaveProgress = CaveProgress.new()
-	if not fully_completed.load_progress() or fully_completed.completed_indices != [0, 1]:
-		_fail("Both completed levels must survive a second save.")
+	if not fully_completed.load_progress() or fully_completed.completed_indices != [0, 1] or fully_completed.unlocked_index != 2:
+		_fail("Completing level two must unlock level three on reload.")
 		return
 	ProjectSettings.set_setting("cave_miner/save_path", "res://.godot/missing_progress_dir_%d/save.json" % OS.get_process_id())
 	if fully_completed.save_progress():
@@ -37,6 +37,17 @@ func _run() -> void:
 	ProjectSettings.set_setting("cave_miner/save_path", test_path)
 	if not fully_completed.load_progress() or fully_completed.completed_indices != [0, 1]:
 		_fail("A failed write must leave the previous save intact.")
+		return
+	var legacy: String = '{"version":1,"unlocked_level":2,"completed_levels":[1,2]}'
+	_write(test_path, legacy)
+	if not fully_completed.load_progress() or fully_completed.unlocked_index != 2 or fully_completed.completed_indices != [0, 1]:
+		_fail("Finishing the old two-level build must unlock level three.")
+		return
+	if FileAccess.get_file_as_string(test_path) != legacy:
+		_fail("Loading an old save must not overwrite it.")
+		return
+	if not fully_completed.complete_level(2) or not fully_completed.save_progress() or not reloaded.load_progress() or reloaded.completed_indices != [0, 1, 2]:
+		_fail("Completing level three must preserve the older completion records.")
 		return
 	_write(test_path, "{broken")
 	var corrupted: CaveProgress = CaveProgress.new()
@@ -51,8 +62,12 @@ func _run() -> void:
 	if corrupted.load_progress() or corrupted.unlocked_index != 0:
 		_fail("An inconsistent save must not unlock levels.")
 		return
+	_write(test_path, '{"version":1,"unlocked_level":3,"completed_levels":[1]}')
+	if corrupted.load_progress() or corrupted.unlocked_index != 0:
+		_fail("A save cannot skip level two.")
+		return
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(test_path))
-	print("PASS: versioned save, overwrite, reload, missing and corrupt fallback, no terrain persistence")
+	print("PASS: versioned save, two-level upgrade, overwrite, reload, missing and corrupt fallback")
 	quit()
 
 

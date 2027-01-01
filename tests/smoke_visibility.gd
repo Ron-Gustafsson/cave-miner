@@ -8,7 +8,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var game: CaveGameplay = load("res://scenes/gameplay.tscn").instantiate()
 	root.add_child(game)
-	game._load_level(1)
+	game._setup_level(1, preload("res://tests/fixtures/mechanics.tres"))
 	var rat: CaveRat = game.get_node("Rats").get_child(0)
 	rat.set_physics_process(false)
 	var joe: CharacterBody2D = game.get_node("MinerJoe")
@@ -22,6 +22,13 @@ func _run() -> void:
 		push_error("A dirt wall must conceal a rat inside the beam.")
 		quit(1)
 		return
+	# Rebuilding a whole physics quadrant can briefly remove unrelated walls.
+	terrain.remove_dirt(Vector2i(3, 2))
+	game._update_visibility()
+	if rat.visible or rat._can_see_player():
+		push_error("Drilling elsewhere must preserve cover in the same physics frame.")
+		quit(1)
+		return
 	terrain.remove_dirt(Vector2i(4, 5))
 	for frame in range(3):
 		await physics_frame
@@ -32,8 +39,8 @@ func _run() -> void:
 	joe.facing = Vector2.DOWN
 	await physics_frame
 	await physics_frame
-	if rat.visible:
-		push_error("The rat outside the near light must disappear behind Joe.")
+	if not rat.visible or rat.self_modulate.a <= 0.0:
+		push_error("A recently illuminated rat must fade gradually behind Joe.")
 		quit(1)
 		return
 	rat.position = joe.position + Vector2.UP * 50.0

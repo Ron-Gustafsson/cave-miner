@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="CaveLevel" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/cave_level.gd" id="1_script"]
+
+[resource]
+resource_name = "The Wrong Turn"
+script = ExtResource("1_script")
+layout = PackedStringArray(
+"###########################################",
+"###########################################",
+"##...######...#########..DD...#####DD#DD###",
+"##...DDD..D....#######D..D....D###D..D..###",
+"##...######.#####..D....###D##.###D..D..D##",
+"####D######D#####..D##########.###D#.##.###",
+"####..#####..D.##.#########....DD..D.##D###",
+"####..#####.##.##.#########..#########..D##",
+"####..#####.##D##.#.....##############..###",
+"###...#..##.##.#..#.###.##############.####",
+"###....D....##....D.....D.....DD.DD....####",
+"########################.#############.####",
+"########################.#############.####",
+"##..####################.#############D.###",
+"##....#####....................########.###",
+"###.#.#####...##.#######.###.#####D..D..D##",
+"#####D######.###.#######.###.#####D..######",
+"###.D.######.###.....D...###.######.#######",
+"##D..D###DD..###########.###D#####..#######",
+"###.#####........#######..##..####.D#######",
+"###D#####.######.#######.####.#####.#######",
+"##D..D###..#####.######...###...D#..#######",
+"##D..DDD#.######.######D..#####.#D.########",
+"###..D..D.######D######D.######....########",
+"################..D..D.D.##################",
+"###########################################",
+"###########################################"
+)
+spawn_cell = Vector2i(3, 3)
+key_cell = Vector2i(38, 10)
+exit_cell = Vector2i(3, 14)
+rat_cells = Array[Vector2i]([Vector2i(19, 14), Vector2i(20, 10)])
+heart_cells = Array[Vector2i]([Vector2i(24, 21)])
+dynamite_cells = Array[Vector2i]([Vector2i(14, 3), Vector2i(27, 6)])
+
+; Muokkausohje ja karttakuva löytyvät tiedostosta docs/MAP_DESIGN.md.
+; # = kallio, D = porattava maa, . = avoin tila. Pidä rivit 43 merkin mittaisina ja reunat kalliona.
+; Vector2i(x, y) alkaa vasemmasta yläkulmasta (0, 0). X kasvaa oikealle 0–42, Y alas 0–26.
+; Joe (spawn_cell), avain (key_cell), ovi (exit_cell), rotat ja kerättävät tarvitsevat omat avoimet ruudut.
+; Säilytä savi ruuduissa (18, 10) ja (24, 10), jos haluat pitää pesän alussa suljettuna.
+; Jälkimmäisen avaaminen yhdistää pesän paluukäytävään. (21, 17) on lyhyen väistöreitin saviseinä.
+;
+; Rotta partioi aloitusruudusta kaksi ruutua oikealle. Karttakuvan rotta on partion keskellä.
+; Parittomat rotat jahtaavat suoraan, parilliset kiertävät edellisen rotan parina.
+; Siirrä rottaa vaihtamalla sen koordinaattia. Poisto muuttaa seuraavien rottien taktiikoita.
+; Esimerkki kolmannesta rotasta avaimen lähellä. Korvaa yllä oleva rat_cells-rivi tällä.
+; rat_cells = Array[Vector2i]([Vector2i(19, 14), Vector2i(20, 10), Vector2i(35, 10)])
+; Lisää tai poista sydämiä (heart_cells) ja lisädynamiitteja (dynamite_cells) samalla tavalla.
+; Tyhjä lista esimerkiksi heart_cells = Array[Vector2i]([])
+; Syvä luola käyttää sinistä taustaa ilman juuria (root_cells) ja tukipuita (timber_cells).

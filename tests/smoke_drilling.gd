@@ -17,8 +17,8 @@ func _run() -> void:
 	if drill_stream == null or drill_stream.data.is_empty() or drill_stream.loop_mode != AudioStreamWAV.LOOP_FORWARD or drill_stream.loop_end <= drill_stream.loop_begin:
 		_fail("The drill sound must load a non-empty waveform with a valid loop range.")
 		return
-	var dirt_cell: Vector2i = Vector2i(5, 8)
-	var rock_cell: Vector2i = Vector2i(0, 8)
+	var dirt_cell: Vector2i = Vector2i(7, 3)
+	var rock_cell: Vector2i = Vector2i(1, 3)
 	if not terrain.is_dirt(dirt_cell) or not terrain.is_rock(rock_cell):
 		_fail("The test map must contain Dirt and Rock at the expected cells.")
 		return
@@ -29,7 +29,7 @@ func _run() -> void:
 
 	var removed_count: Array[int] = [0]
 	terrain.tile_removed.connect(func(_cell: Vector2i) -> void: removed_count[0] += 1)
-	joe.position = Vector2(160, 544)
+	joe.position = terrain.map_to_local(dirt_cell + Vector2i.LEFT)
 	Input.action_press("ui_right")
 	for frame in range(90):
 		await physics_frame
@@ -78,12 +78,11 @@ func _run() -> void:
 		_fail("Drilling must leave Rock intact.")
 		return
 
-	joe.position = Vector2(280, 544)
 	Input.action_press("ui_right")
 	for frame in range(20):
 		await physics_frame
 	Input.action_release("ui_right")
-	if joe.position.x < 330.0:
+	if terrain.local_to_map(joe.position) != dirt_cell:
 		_fail("Joe must pass through the removed tile after collision updates.")
 		return
 	for frame in range(3):

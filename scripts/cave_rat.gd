@@ -23,7 +23,12 @@ var has_waypoint: bool = false
 var chase_goal: Vector2i
 var has_chase_goal: bool = false
 var idle_seconds: float = 0.0
-var search_seconds: float = 0.0
+var memory_left: float = 0.0
+var search_left: float = 0.0
+var search_goal: Vector2i
+var search_route: Array[Vector2i] = []
+var seen_direction: Vector2i
+var sees_joe: bool = false
 var yield_seconds: float = 0.0
 var plan_delay: float = 0.0
 var blocked_seconds: float = 0.0
@@ -35,6 +40,60 @@ var visual_time: float = 0.0
 var visual_motion: float = 0.0
 var visual_look: float = 1.0
 var visual_pitch: float = 0.0
+var fade_left: float = 0.0
+var step_distance: float = 0.0
+var sound_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var steps: Array[AudioStream] = []
+var last_step: int = 0
+var stride_factor: float = 1.0
+@onready var hiss: AudioStreamPlayer2D = $Hiss
+var in_beam: bool = false
+var hissed: bool = false
+var off_chase_seconds: float = 0.0
+
+
+func _ready() -> void:
+	$Eyes.draw.connect(_draw_glints)
+	$Steps.max_distance = settings.tile_size * settings.rat_sound_range_tiles
+	hiss.max_distance = $Steps.max_distance
+	steps = [$Steps.stream, load("res://assets/audio/rat_step2.wav"), load("res://assets/audio/rat_step3.wav"), load("res://assets/audio/rat_step4.wav")]
+	stride_factor = sound_rng.randf_range(0.8, 1.2)
+
+
+func needs_sight() -> bool:
+	return fade_left > 0.0 or (state == State.CHASE and global_position.distance_to(player.global_position) < settings.tile_size * settings.rat_eye_range_tiles)
+
+
+func update_visibility(light: float, clear_view: bool) -> void:
+	if not clear_view:
+		fade_left = 0.0
+		hide()
+		return
+	var distance: float = global_position.distance_to(player.global_position) / settings.tile_size
+	if light >= 0.25:
+		fade_left = settings.rat_fade_seconds
+	var memory: float = fade_left / maxf(settings.rat_fade_seconds, 0.01)
+	var silhouette: float = smoothstep(0.15, 1.0, memory)
+	var danger: float = 0.0
+	if state == State.CHASE:
+		danger = 1.0 - smoothstep(1.0, settings.rat_eye_range_tiles, distance)
+	var glint: float = maxf(danger, smoothstep(0.0, 0.2, memory) * 0.55) * (1.0 - light)
+	# Only the body fades. The eye reflections have their own unlit material.
+	var gain: float = 1.0 + 1.65 * silhouette * (1.0 - light)
+	self_modulate = Color(gain, gain, gain, maxf(light, silhouette * 0.87))
+	$Eyes.visible = glint > 0.01
+	$Eyes.modulate.a = glint
+	visible = self_modulate.a > 0.0 or $Eyes.visible
+
+
+func _draw_glints() -> void:
+	var eyes: Node2D = $Eyes
+	for side: int in [-1, 1]:
+		var center: Vector2 = Vector2(side * 4.4, 0)
+		eyes.draw_circle(center, 8.0, Color(1,0.015,0.01,0.09))
+		eyes.draw_circle(center, 4.8, Color(1,0.04,0.01,0.22))
+		eyes.draw_line(center + Vector2(-side * 2,1), center + Vector2(side * 2,-1), Color("#ff3020"), 3.2, true)
+		eyes.draw_circle(center, 1.05, Color("#ffdda1"))
 
 
 func configure(level_terrain: CaveTerrain, target_player: CharacterBody2D, spawn_cell: Vector2i, chase_tactic: Tactic = Tactic.DIRECT, index: int = 0) -> void:
@@ -64,6 +123,25 @@ func _process(delta: float) -> void:
 	visual_time += delta
 	var distance: float = displacement.length()
 	var moving: bool = distance > 0.01 and distance < 20.0
+	var chasing: bool = state == State.CHASE
+	var audible: bool = global_position.distance_to(player.global_position) < $Steps.max_distance
+	if moving:
+		step_distance += distance
+		var interval: float = (14.0 if chasing else 24.0) * stride_factor
+		if step_distance >= interval:
+			step_distance = fmod(step_distance, interval)
+			stride_factor = sound_rng.randf_range(0.86, 1.14)
+			if audible:
+				last_step = (last_step + sound_rng.randi_range(1, steps.size() - 1)) % steps.size()
+				var foot: AudioStreamPlayer2D = $Steps if not $Steps.playing else $OtherFoot
+				foot.max_distance = $Steps.max_distance
+				foot.stream = steps[last_step]
+				foot.volume_db = (-12.0 if chasing else -19.0) + sound_rng.randf_range(-1.5, 1.5)
+				foot.pitch_scale = (1.08 if chasing else 0.94) * sound_rng.randf_range(0.91, 1.09)
+				foot.play()
+				squad.rat_sound.emit(chasing)
+	$Eyes.position = Vector2(9.0 * visual_look, -5.0 + sin(visual_phase * 2.0) * visual_motion)
+	$Eyes.scale = Vector2.ONE * (1.0 + 0.055 * sin(visual_time * 7.0 + agent_index))
 	visual_motion = move_toward(visual_motion, 1.0 if moving else 0.0, delta * 12.0)
 	if moving:
 		visual_phase = fposmod(visual_phase + distance * 0.22, TAU)
@@ -76,6 +154,8 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	fade_left = maxf(0.0, fade_left - delta)
+	sees_joe = false
 	if terrain == null or state == State.HURT or state == State.DEAD:
 		return
 	if state == State.YIELD:
@@ -86,16 +166,7 @@ func _physics_process(delta: float) -> void:
 				return
 			state = State.PATROL
 	else:
-		var alerted: bool = tactic == Tactic.FLANK and partner != null and partner.state == State.CHASE and global_position.distance_to(player.global_position) <= settings.tile_size * 7.0
-		if _can_see_player() or alerted:
-			state = State.CHASE
-			last_seen_cell = _world_to_cell(player.global_position)
-			search_seconds = 1.0
-		elif state == State.CHASE:
-			search_seconds -= delta
-			if search_seconds <= 0.0:
-				state = State.PATROL
-				has_chase_goal = false
+		_update_pursuit(delta)
 	if state == State.IDLE:
 		idle_seconds -= delta
 		if idle_seconds > 0.0:
@@ -121,13 +192,15 @@ func _physics_process(delta: float) -> void:
 	blocked_seconds = 0.0
 	var next_position: Vector2 = terrain.to_global(terrain.map_to_local(waypoint_cell))
 	var distance: float = global_position.distance_to(next_position)
-	var speed: float = settings.tile_size * settings.enemy_speed_tiles_per_second
+	var speed: float = settings.tile_size * (settings.rat_chase_speed_tiles_per_second if state == State.CHASE else settings.enemy_speed_tiles_per_second)
 	velocity = (next_position - global_position).normalized() * minf(speed, distance / delta)
 	var previous_position: Vector2 = global_position
 	move_and_slide()
 	if global_position.distance_to(previous_position) < 0.1 and distance > 1.0:
 		stalled_seconds += delta
 		if stalled_seconds >= 0.35:
+			if state == State.CHASE:
+				_start_local_patrol()
 			waypoint_cell = departure_cell
 			state = State.YIELD
 			has_chase_goal = false
@@ -143,6 +216,90 @@ func _physics_process(delta: float) -> void:
 			going_home = not going_home
 			state = State.IDLE
 			idle_seconds = 0.4
+
+
+func _update_pursuit(delta: float) -> void:
+	sees_joe = _can_see_player()
+	var report: bool = tactic == Tactic.FLANK and is_instance_valid(partner) and partner.state == State.CHASE and partner.sees_joe and global_position.distance_to(partner.global_position) <= settings.tile_size * 7.0
+	if sees_joe or report:
+		if not search_route.is_empty():
+			search_route.clear()
+		if state != State.CHASE:
+			plan_delay = 0.0
+		state = State.CHASE
+		memory_left = settings.rat_memory_seconds
+		search_left = 0.0
+		if sees_joe:
+			last_seen_cell = _world_to_cell(player.global_position)
+			var motion: Vector2 = player.velocity
+			seen_direction = Vector2i(signf(motion.x), 0) if absf(motion.x) > absf(motion.y) else Vector2i(0, signf(motion.y))
+		else:
+			last_seen_cell = partner.last_seen_cell
+			seen_direction = partner.seen_direction
+		return
+	if state != State.CHASE:
+		return
+	if memory_left > 0.0:
+		memory_left = maxf(0.0, memory_left - delta)
+		if memory_left > 0.0 and (has_waypoint or _world_to_cell(global_position) != last_seen_cell):
+			return
+		memory_left = 0.0
+		search_left = settings.rat_search_seconds
+		search_route = [last_seen_cell]
+		search_goal = _search_destination()
+		plan_delay = 0.0
+	else:
+		search_left -= delta
+		if search_left > 0.0 and not has_waypoint and _world_to_cell(global_position) == search_goal:
+			search_goal = _search_destination()
+			plan_delay = 0.0
+	if search_left <= 0.0:
+		_start_local_patrol()
+		state = State.PATROL
+		has_chase_goal = false
+		plan_delay = 0.0
+
+
+func _open_cell(cell: Vector2i) -> bool:
+	return terrain.navigation_grid.is_in_boundsv(cell) and not terrain.navigation_grid.is_point_solid(cell)
+
+
+func _search_destination() -> Vector2i:
+	# Follow the observed heading, then try another branch at a visited junction.
+	var origin: Vector2i = search_route.back()
+	var heading: Vector2i = seen_direction
+	if search_route.size() > 1:
+		heading = origin - search_route[-2]
+		if heading.length_squared() != 1:
+			heading = Vector2i.ZERO
+	for index in range(search_route.size() - 1, -1, -1):
+		var junction: Vector2i = search_route[index]
+		for direction: Vector2i in [heading, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var cell: Vector2i = junction + direction
+			if not _open_cell(cell) or search_route.has(cell) or cell == departure_cell:
+				continue
+			if squad.goal_taken(self, cell):
+				continue
+			search_route.append(cell)
+			return cell
+	return last_seen_cell
+
+
+func _start_local_patrol() -> void:
+	# A sealed-off partner may have reported an unreachable sighting.
+	var here: Vector2i = _world_to_cell(global_position)
+	home_cell = here
+	patrol_cell = here
+	going_home = false
+	for cell in search_route:
+		var route: Array[Vector2i] = terrain.open_path(here, cell)
+		if route.size() > 1 and route.size() <= 8:
+			patrol_cell = cell
+			return
+	for direction: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		if _open_cell(here + direction):
+			patrol_cell = here + direction
+			return
 
 
 func _choose_waypoint() -> void:
@@ -174,41 +331,59 @@ func _reserve_waypoint(from_cell: Vector2i, to_cell: Vector2i) -> void:
 
 func _chase_path(current_cell: Vector2i, occupied: Array[Vector2i]) -> Array[Vector2i]:
 	has_chase_goal = false
-	var player_cell: Vector2i = last_seen_cell
-	var directions: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
-	var candidates: Array[Vector2i] = []
-	if tactic == Tactic.DIRECT:
-		candidates.append(player_cell)
-	else:
-		var partner_cell: Vector2i = _world_to_cell(partner.global_position) if partner != null else current_cell
-		var relative: Vector2i = partner_cell - player_cell
-		var away: Vector2i = Vector2i(-signi(relative.x), 0) if absi(relative.x) >= absi(relative.y) else Vector2i(0, -signi(relative.y))
+	var target: Vector2i = search_goal if search_left > 0.0 else last_seen_cell
+	var best: Array[Vector2i] = []
+	if tactic == Tactic.FLANK and is_instance_valid(partner) and partner.state == State.CHASE and (sees_joe or partner.sees_joe):
+		best = _intercept_path(current_cell, occupied)
+	if best.is_empty():
+		best = _target_path(current_cell, target, occupied)
+	# If another rat owns the target, approach the nearest free adjacent cell.
+	if best.is_empty():
+		for direction: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var option: Array[Vector2i] = _target_path(current_cell, target + direction, occupied)
+			if not option.is_empty() and (best.is_empty() or option.size() < best.size()):
+				best = option
+	if not best.is_empty():
+		chase_goal = best.back()
+		has_chase_goal = true
+	return best
+
+
+func _target_path(origin: Vector2i, target: Vector2i, occupied: Array[Vector2i]) -> Array[Vector2i]:
+	if not _open_cell(target) or occupied.has(target) or squad.goal_taken(self, target):
+		return []
+	return terrain.open_path_avoiding(origin, target, occupied)
+
+
+func _intercept_path(origin: Vector2i, occupied: Array[Vector2i]) -> Array[Vector2i]:
+	var avoided: Array[Vector2i] = occupied.duplicate()
+	avoided.append(last_seen_cell)
+	if seen_direction == Vector2i.ZERO:
+		# A stationary miner can be surrounded, but avoid long detours.
+		var offset: Vector2i = last_seen_cell - _world_to_cell(partner.global_position)
+		var away: Vector2i = Vector2i(signi(offset.x), 0) if absi(offset.x) >= absi(offset.y) else Vector2i(0, signi(offset.y))
 		if away == Vector2i.ZERO:
 			away = Vector2i.LEFT
-		var side: Vector2i = Vector2i(-away.y, away.x)
-		candidates.append_array([player_cell + away, player_cell + side, player_cell - side, player_cell + away * 2])
-	for radius in [1, 2]:
-		for offset in range(4):
-			var direction: Vector2i = directions[(agent_index + offset) % 4]
-			var candidate: Vector2i = player_cell + direction * radius
-			if not candidates.has(candidate):
-				candidates.append(candidate)
-	if tactic == Tactic.FLANK:
-		candidates.append(player_cell)
-	for candidate in candidates:
-		if not terrain.navigation_grid.is_in_boundsv(candidate) or terrain.navigation_grid.is_point_solid(candidate) or occupied.has(candidate) or squad.goal_taken(self, candidate):
-			continue
-		var avoided: Array[Vector2i] = occupied.duplicate()
-		if tactic == Tactic.FLANK and candidate != player_cell and current_cell != player_cell:
-			avoided.append(player_cell)
-		var candidate_path: Array[Vector2i] = terrain.open_path_avoiding(current_cell, candidate, avoided)
-		if not candidate_path.is_empty():
-			if candidate == current_cell and current_cell.distance_to(player_cell) > 2.0:
-				continue
-			chase_goal = candidate
-			has_chase_goal = true
-			return candidate_path
-	return []
+		var far_side: Array[Vector2i] = _target_path(origin, last_seen_cell + away, avoided)
+		if far_side.size() <= 5:
+			return far_side
+		return []
+	var best: Array[Vector2i] = []
+	var best_time: float = INF
+	var side: Vector2i = Vector2i(-seen_direction.y, seen_direction.x)
+	for steps in range(1, 6):
+		var cell: Vector2i = last_seen_cell + seen_direction * steps
+		if not _open_cell(cell):
+			break
+		var option: Array[Vector2i] = _target_path(origin, cell, avoided)
+		if not option.is_empty():
+			var arrival: float = (option.size() - 1) / settings.rat_chase_speed_tiles_per_second
+			if arrival <= steps / settings.player_speed_tiles_per_second and arrival < best_time:
+				best_time = arrival
+				best = option
+		if _open_cell(cell + side) or _open_cell(cell - side):
+			break
+	return best
 
 
 func _yield_to_others() -> void:
@@ -216,6 +391,8 @@ func _yield_to_others() -> void:
 	plan_delay = 0.0
 	has_chase_goal = false
 	var was_chasing: bool = state == State.CHASE
+	if was_chasing:
+		_start_local_patrol()
 	state = State.YIELD
 	yield_seconds = 0.5
 	# A blocked patrol waits for its route to clear instead of leaving its beat.

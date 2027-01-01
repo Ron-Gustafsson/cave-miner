@@ -8,6 +8,12 @@ extends Resource
 @export var rat_cells: Array[Vector2i] = []
 @export var heart_cells: Array[Vector2i] = []
 @export var dynamite_cells: Array[Vector2i] = []
+# First open cell under the left end of a two-tile roof beam.
+@export var timber_cells: Array[Vector2i] = []
+@export var root_cells: Array[Vector2i] = []
+@export var wet_cave: bool = false
+# Optional lookout where the camera frames the key shaft. Zero disables it.
+@export var key_view_cell: Vector2i = Vector2i.ZERO
 
 
 func is_valid() -> bool:
@@ -28,6 +34,13 @@ func is_valid() -> bool:
 	for cell in [spawn_cell, key_cell, exit_cell]:
 		if not _is_open(cell):
 			return false
+	for cell in root_cells:
+		if not _is_open(cell):
+			return false
+	for anchor in timber_cells:
+		for cell: Vector2i in [anchor, anchor + Vector2i.RIGHT]:
+			if not _is_open(cell) or layout[cell.y - 1][cell.x] != "#" or post_height(cell) < 2:
+				return false
 	var occupied_rat_cells: Dictionary[Vector2i, bool] = {}
 	for rat_cell in rat_cells:
 		if not _is_open(rat_cell) or rat_cell == spawn_cell or rat_cell == key_cell or rat_cell == exit_cell or occupied_rat_cells.has(rat_cell):
@@ -58,6 +71,14 @@ func is_valid() -> bool:
 		if not visited.has(dynamite_cell):
 			return false
 	return visited.has(key_cell) and visited.has(exit_cell)
+
+
+func post_height(cell: Vector2i) -> int:
+	# A buried post still needs a footing after the clay is removed.
+	for y in range(cell.y, layout.size()):
+		if layout[y][cell.x] == "#":
+			return y - cell.y
+	return 0
 
 
 func _is_open(cell: Vector2i) -> bool:

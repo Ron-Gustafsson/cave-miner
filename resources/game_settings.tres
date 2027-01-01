@@ -4,14 +4,45 @@
 
 [resource]
 script = ExtResource("1_script")
+
+; Ruudun sivu pikseleinä. Säilytä 64, sillä kartta ja törmäykset on mitoitettu sille.
 tile_size = 64
+
+; Joen nopeus ruutuina sekunnissa. 3.2 nopeuttaa pakoa.
 player_speed_tiles_per_second = 3.0
-enemy_speed_tiles_per_second = 2.0
-drill_duration_seconds = 0.4
+
+; Rotan partiointinopeus ruutuina sekunnissa. 1.8 hidastaa partiointia. alussa 2.0
+enemy_speed_tiles_per_second = 2.2
+
+; Rotan jahtinopeus ruutuina sekunnissa. Kokeile 2.4 hieman tiukempaan jahtiin. alussa 2.3
+rat_chase_speed_tiles_per_second = 2.4
+
+; Kuinka kauan rotta seuraa viimeistä havaintoa. 4.0 antaa aikaa enintään neljä sekuntia. alussa 3.0
+rat_memory_seconds = 4.5
+
+; Kuinka kauan rotta etsii Joeta lähikäytävistä. 3.0 pidentää etsinnän kolmeen sekuntiin. alussa 2.0
+rat_search_seconds = 3.5
+
+; Yhden maaruudun porausaika sekunteina. 0.3 nopeuttaa pakotien avaamista. alussa 0.4
+drill_duration_seconds = 0.5
+
+; Otsalampun kantama ruutuina. 6.0 valaisee kauemmas eteenpäin.
 headlamp_range_tiles = 5.0
-ambient_light_range_tiles = 2.0
-damage_immunity_seconds = 1.2
+
+; Joen ympärillä olevan lähivalon säde ruutuina. 2.5 valaisee laajemman alueen. alussa 2.0
+ambient_light_range_tiles = 1.9
+
+; Suoja uuden osuman varalta sekunteina. 1.5 antaa enemmän aikaa paeta osuman jälkeen.
+damage_immunity_seconds = 1.5
+
+; Aika sytytyksestä räjähdykseen sekunteina. 2.0 antaa enemmän aikaa väistää.
 dynamite_fuse_seconds = 1.6
+
+; Räjähdyksen säde ruutuina. 2.0 ulottaa myös Joen saaman vahingon kauemmas.
 dynamite_radius_tiles = 1.7
-dynamite_throw_speed = 460.0
+
+; Heittonopeus pikseleinä sekunnissa. 500.0 lennättää panoksen nopeammin ja pidemmälle.
+dynamite_throw_speed = 450.0
+
+; Heiton enimmäislentoaika sekunteina. 0.5 pidentää heittoa, jos edessä ei ole seinää.
 dynamite_throw_seconds = 0.4

@@ -16,3 +16,4 @@ shadow_enabled = true
 
 [node name="ExplosionSound" type="AudioStreamPlayer2D" parent="."]
 volume_db = -9.0
+bus = &"Sound Effects"

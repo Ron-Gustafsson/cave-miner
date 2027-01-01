@@ -14,6 +14,10 @@ config/name="Cave Miner"
 run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
+[autoload]
+
+Preferences="*res://scripts/cave_preferences.gd"
+
 [display]
 
 window/size/viewport_width=1280
